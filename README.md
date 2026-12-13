@@ -17,6 +17,7 @@
 | R5 EDL Relock 설치 완료 | 이 버전 전용 **R5 → R7 델타**를 적용합니다. |
 | R6 등 다른 구버전 | R5 전용 델타를 쓰지 마세요. 현재 설치본에 맞는 R7 설치 방법을 먼저 확인하세요. |
 | 이 ROM의 R7 이상 | **설정 → 소프트웨어 업데이트**에서 공식 저장소를 선택하고 최신 누적 패치를 설치하세요. 중간 버전을 하나씩 설치할 필요가 없습니다. |
+| KernelSU Next 커널 (OTG 수정) | One UI R7 / R8 EDL 설치 기기에서 **TB371FC Flash v0.3.11** 또는 [KernelSU Next OTG Fix #13 릴리스](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/ksu-edl-otg-fix-13)를 통해 데이터 유지 상태로 적용할 수 있습니다. |
 
 <details>
 <summary>R5 전체 설치본과 R7 델타를 가지고 있다면</summary>
@@ -64,7 +65,7 @@
 - R8.2부터 앱에서 설치된 패치를 [버전별 비교 기준](https://github.com/arkinu19/TB371FC-OneUI9-OTA/tree/main/patch-catalogs)과 대조할 수 있습니다. 재현이 필요하면 **기기 진단**에서 최대 3분간 기록한 뒤 첨부할 수 있습니다. 진단 결과는 **전송**을 누르기 전에는 업로드되지 않습니다.
 - 기존 문의에 답장할 때 **403** 오류가 나면 새 문의에 이전 문의 번호를 적어 보내 주세요. 개인 정보나 진단 파일은 공개 게시판에 올리지 마세요.
 
-**확인 중인 문제** · 일부 TV에서 Smart View 연결이 끊기거나, 펜 모델에 따라 버튼과 충전 상태 표시가 동작하지 않을 수 있습니다. R8.2에는 이 문제를 해결하는 추가 패치가 포함되지 않았습니다.
+**확인 중인 문제** · 일부 TV에서 Smart View 연결이 끊기거나, 펜 모델에 따라 버튼과 충전 상태 표시가 동작하지 않을 수 있습니다. R8.2에는 이 문제를 해결하는 추가 패치가 포함되지 않았습니다. KernelSU 커널 사용 시 USB-C OTG 허브/HDMI가 동작하지 않던 문제는 [KernelSU Next OTG Fix (EDL #13)](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/ksu-edl-otg-fix-13) 커널 패치와 **TB371FC Flash v0.3.11**에서 수정되었습니다.
 
 ## English
 
@@ -72,4 +73,5 @@ Unofficial Android 17 / One UI 9.0 port for the **Lenovo Xiaoxin Pad Pro 12.7 (2
 
 - **First install:** Back up your data. The R5 clean install wipes the device and includes a bootloader relock step. Only the R5 EDL Relock build can use the R5 → R7 delta. An OTA ZIP alone cannot install this ROM on stock ZUI.
 - **R7 or newer:** Open **Settings → Software update** and use the official channel for the [latest cumulative OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest).
+- **KernelSU Next OTG Fix (EDL #13):** Fixes USB-C OTG host (`otg_state`) and VBUS regulator (`gpio_boost_en` fallback) on the KernelSU built-in kernel, available in [Release ksu-edl-otg-fix-13](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/ksu-edl-otg-fix-13) and **TB371FC Flash v0.3.11**.
 - **Support:** Use **Settings → Software update → Bug Report**. If a reply fails with HTTP 403, open a new report and include the previous ticket number. Keep diagnostic files out of public posts.

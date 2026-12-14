@@ -1,0 +1,49 @@
+{
+  "model": "TB371FC",
+  "flasher_minimum": "0.3.19",
+  "github_release": "stock-kernel-restore-v1",
+  "payload": {
+    "file": "TB371FC_OneUI9_Stock_Kernel_Restore_EDL.zip",
+    "size": 18283508,
+    "root": "tb371fc-oneui9-stock-kernel-restore",
+    "parts": [
+      "ac18c32f9e89a45c02c7673c385bbe6761fd51761789d45e172f3743222cdd82"
+    ]
+  },
+  "writes": [
+    "boot_a",
+    "vbmeta_a"
+  ],
+  "image_sha256": {
+    "boot_stock.img": "81576bd54de80a6673261cac1c8842264fb1a4966bc00b04159c152e8e0b124f",
+    "vbmeta_stock.img": "d819c2c7ed14239adebbd3d23f836167a56e5a575795a7b4abc567df125702dd",
+    "vbmeta_stock_r93.img": "fa76db9eee4f8c7cff6f4008730f42bfdf1c4fa52467637d57831548044d8cf6"
+  },
+  "profiles": [
+    {
+      "accept": [
+        "8cf3b2bb16b5a22acb646e683c640c13919a67d038243e3eebcc493cb229c2dd",
+        "1b48b3f59fafa949925033239244f069c1a981f4e74c15d2a9e4a1541dcd93b1"
+      ],
+      "restored": "d20ee366d3dbddf6153fe0b2bb252be38f6f9893e7170da4327cd727f15a0bcd",
+      "xml": "rawprogram_stock.xml"
+    },
+    {
+      "accept": [
+        "9d62f70ce2059023c8ffa0fa9f369172b065d4e75b8150ff95616d0997b6f9a7",
+        "b5919ccddacaf5761d7ac8d8edffa5e1dcf31a3b04fda1f3268be7696b97540b"
+      ],
+      "restored": "7cf8df0beeee35a750a39a6544603c8c9ea5c55a81ef401b5c78d4fb47fe17d6",
+      "xml": "rawprogram_stock_r93.xml"
+    }
+  ],
+  "flasher_windows": {
+    "name": "TB371FC-Flash-v0.3.19.zip",
+    "size": 7562854,
+    "sha256": "5c62ec4df20db1cd50ab715f782bd991f39ce0123da190297ff9ca1bbdd1924e"
+  },
+  "verification": {
+    "pc_rust": "39 passed, 1 live USB query not run",
+    "device_flash_tested": false
+  }
+}

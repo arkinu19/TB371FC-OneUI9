@@ -18,6 +18,7 @@
 | R6 등 다른 구버전 | R5 전용 델타를 쓰지 마세요. 현재 설치본에 맞는 R7 설치 방법을 먼저 확인하세요. |
 | 이 ROM의 R7 이상 | **설정 → 소프트웨어 업데이트**에서 공식 저장소를 선택하고 최신 누적 패치를 설치하세요. 중간 버전을 하나씩 설치할 필요가 없습니다. |
 | KernelSU Next 커널 (OTG 수정) | One UI R7 / R8 EDL 설치 기기에서 **TB371FC Flash v0.3.11** 또는 [KernelSU Next OTG Fix #13 릴리스](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/ksu-edl-otg-fix-13)를 통해 데이터 유지 상태로 적용할 수 있습니다. |
+| One UI 순정 커널 복원 | KernelSU Next에서 원래 커널로 돌아갈 때 [순정 커널 복원 안내](docs/stock-kernel-restore/README.md)를 참고하세요. 전체 ROM 재설치가 아닙니다. |
 
 <details>
 <summary>R5 전체 설치본과 R7 델타를 가지고 있다면</summary>

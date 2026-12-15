@@ -2,7 +2,7 @@
 
 KernelSU Next를 적용했던 **TB371FC One UI 9** 기기에서 원래 **#1 커널**을 복원합니다. 전체 ROM을 설치하거나 ZUI로 돌아가는 기능이 아닙니다.
 
-1. [GitHub 릴리스](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/stock-kernel-restore-v1)에서 **TB371FC Flash v0.3.19**를 내려받아 풀어 주세요.
+1. [GitHub 릴리스](https://github.com/arkinu19/TB371FC-Flash/releases/latest)에서 **TB371FC Flash v1.0.0**를 내려받아 풀어 주세요.
 2. Android로 부팅한 태블릿을 USB로 연결하고 USB 디버깅을 승인하세요.
 3. GitHub 목록에서 **One UI 9.0 · 순정 커널 복원**을 선택해 다운로드·검증한 뒤 시작하세요.
 
@@ -14,4 +14,4 @@ PC: 순정 이미지 일치, ZIP, Rust 테스트 39개 및 800×424 UI 확인. �
 
 ## English
 
-Restores the original #1 kernel on TB371FC One UI after KernelSU Next. Boot Android, authorize USB debugging, and choose **One UI 9.0 · Restore stock kernel** in TB371FC Flash v0.3.19. The tool selects the matching boot verification image without relying on the displayed OTA version. Only slot A with a recognized boot chain is supported. No wipe or relock; not a return to ZUI. PC checks passed; flashing on hardware has not been tested.
+Restores the original #1 kernel on TB371FC One UI after KernelSU Next. Boot Android, authorize USB debugging, and choose **One UI 9.0 · Restore stock kernel** in TB371FC Flash v1.0.0. The tool selects the matching boot verification image without relying on the displayed OTA version. Only slot A with a recognized boot chain is supported. No wipe or relock; not a return to ZUI. PC checks passed; flashing on hardware has not been tested.

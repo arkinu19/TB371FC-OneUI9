@@ -6,7 +6,7 @@
 
 Đây là bản ROM Android 17 không chính thức **chỉ dành cho TB371FC**, được chuyển thể từ One UI 9.0 trên Galaxy Tab S9+ (SM-X810). Lenovo và Samsung không phát hành bản firmware này.
 
-**[TB371FC Flash cho Windows](https://github.com/arkinu19/TB371FC-Flash/releases/latest)** · [Tệp cài đặt đầy đủ R9.3](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/r9.3-edl-full) · [OTA mới nhất](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest) · [Toàn bộ nhật ký thay đổi](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases)
+**[TB371FC Flash cho Windows](https://github.com/arkinu19/TB371FC-Flash/releases/latest)** · [Hướng dẫn sử dụng TB371FC Flash v1.0.0](https://github.com/arkinu19/TB371FC-Flash/blob/main/docs/README.vi.md) · [OTA mới nhất](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest) · [Hướng dẫn sử dụng OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/docs/README.vi.md) · [Toàn bộ nhật ký thay đổi](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases)
 
 > [!WARNING]
 > **Kiểm tra mã model và sao lưu dữ liệu sang một thiết bị khác trước khi cài đặt.** Dù có cùng kích thước màn hình, chỉ cài đặt trên TB371FC. Cài đặt đầy đủ và khôi phục ZUI sẽ xóa dữ liệu trong bộ nhớ trong. Dữ liệu cũng có thể bị xóa khi thay đổi trạng thái khóa của bộ nạp khởi động.
@@ -15,30 +15,10 @@
 
 | Trạng thái hiện tại | Cách thực hiện đề xuất |
 | --- | --- |
-| Cài lần đầu từ ZUI gốc hoặc cài mới | Trên Windows, chọn **Cài đặt đầy đủ R9.3**. Bạn có thể cài trực tiếp mà không cần qua R5 và R7. |
+| Cài lần đầu từ ZUI gốc hoặc cài mới | **Gói cài đặt đầy đủ R10** đang được chuẩn bị và chưa có sẵn để tải xuống. Không thể dùng OTA để cài đặt lần đầu. |
 | Đang dùng ROM này từ R7 trở lên | Trên máy tính bảng, mở **Cài đặt → Cập nhật phần mềm** và cài gói OTA tích lũy mới nhất từ kho phát hành chính thức. Bạn có thể cài trực tiếp mà không cần qua từng phiên bản trung gian. |
 | Đang dùng R5 hoặc R6 | Áp dụng bản vá R7 phù hợp với bản đang cài rồi mới cập nhật qua OTA. **Bản cập nhật delta từ R5 lên R7 chỉ dành cho R5 EDL Relock**. Nếu GitHub không có bản vá đó, hãy dùng tệp ZIP tương ứng trên máy tính. |
 | Khôi phục hệ điều hành gốc của Lenovo | Chọn [Khôi phục đầy đủ ZUI 16.0.474](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/zui-edl-16.0.474). Thao tác này sẽ xóa dữ liệu trong bộ nhớ trong. |
-
-## Cài đặt R9.3 lần đầu trên Windows
-
-1. Xem [hướng dẫn sử dụng TB371FC Flash v1.0.0](https://github.com/arkinu19/TB371FC-Flash/blob/main/docs/README.vi.md) rồi giải nén toàn bộ **TB371FC-Flash-Windows-x64.zip** vào một thư mục mới. Đặt các thư mục `tools` và `driver` cùng cấp với tệp thực thi.
-2. Ngắt kết nối các thiết bị Android khác rồi chạy `TB371FC-Flash.exe`. Nếu chưa có trình điều khiển 9008, hãy dùng nút cài đặt ở phía trên cửa sổ ứng dụng.
-3. Chọn **Flash → One UI 9.0 · Cài đặt đầy đủ R9.3**, sau đó tải xuống và kiểm tra SHA-256 trước. Ứng dụng sẽ tải sáu tệp thành phần rồi ghép chúng lại. Gói **Source code** trên GitHub và tệp ZIP OTA không dùng được để cài lần đầu.
-4. Xác nhận thiết bị đích và đọc thông báo xóa dữ liệu, sau đó làm theo hướng dẫn kết nối trong ứng dụng. Ở chế độ 9008 thủ công, ứng dụng không thể tự xác minh mã model. Hãy giữ kết nối USB cho đến khi quá trình ghi hoàn tất.
-5. Sau khi thiết bị khởi động, vào **Cài đặt → Cập nhật phần mềm** để kiểm tra bản cập nhật mới.
-
-<details>
-<summary>Nếu đã có gói cài đặt đầy đủ R5 và gói cập nhật delta R7</summary>
-
-Cài đặt đầy đủ R5 bao gồm xóa dữ liệu và khóa lại bộ nạp khởi động. Bật gỡ lỗi USB, cấp quyền cho PC rồi làm theo hướng dẫn đi kèm và sử dụng `TB371FC_R5_Flasher.bat` trong thư mục R5. Chỉ chạy `TB371FC_R5_to_R7_Delta_Update.bat` trên thiết bị đã cài xong R5 EDL Relock. Sau khi R7 khởi động, kiểm tra OTA trong phần Cài đặt.
-
-</details>
-
-## Thay đổi hoặc khôi phục kernel
-
-- [KernelSU Next OTG Fix #13](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/ksu-edl-otg-fix-13) khắc phục lỗi hub USB-C và đầu ra HDMI. Các bản được nêu trong ghi chú phát hành là **One UI R7 / R8 EDL**. Kiểm tra khả năng tương thích trước khi áp dụng cho phiên bản khác.
-- [Khôi phục kernel gốc của One UI](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/stock-kernel-restore-v1) để chuyển từ KernelSU Next về **kernel #1** ban đầu. One UI và dữ liệu người dùng được giữ nguyên. Bạn cần cấp quyền gỡ lỗi USB trên Android. Tính năng này chỉ hỗ trợ khe A khi ứng dụng có thể xác minh cấu hình khởi động. Chế độ 9008 thủ công không được hỗ trợ.
 
 ## R9.3 và các bản cập nhật trước đó
 

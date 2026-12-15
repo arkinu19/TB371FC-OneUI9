@@ -125,31 +125,6 @@
         "vi": "KernelSU Next  ·  Kernel sửa OTG",
         "ru": "KernelSU Next  ·  Ядро с фиксом OTG"
       }
-    },
-    {
-      "file": "TB371FC_OneUI9.0_R9.3_EDL_Full.zip",
-      "size": 6014591800,
-      "root": "tb371fc-edl-r93",
-      "parts": [
-        "389721fe07d4ab58b0de4af0fd4f4e38b672facb3fe2fb88aaeb5bfdc0c27473",
-        "26da2ae22779129eb2f2b8865b0c8a3f00c085a5d0b1af1db33611446d6ef4d7",
-        "cbdcf1754afb21ab771f28577bcf927125e4d297dc10ea0c775208837984efa6",
-        "4589900fb01acd7bc0ba0ea8b5ab8c4bb07f9884e45e14f397dbe244daaa01f3",
-        "32c40c385dad086c2119c1ebd8453c68f6eee4a9436d1bd9b02d12d224f5f416",
-        "adc68a2708decc9bb1f3d6f6d2cbf960f22f4f6c82bab1097ae8b08fa3bb490f"
-      ],
-      "kind": "oneui_full",
-      "model": "TB371FC",
-      "title": "One UI 9.0  ·  R9.3 Full Install",
-      "titles": {
-        "ko": "One UI 9.0  ·  R9.3 전체 설치",
-        "en": "One UI 9.0  ·  R9.3 Full Install",
-        "ja": "One UI 9.0  ·  R9.3 フルインストール",
-        "zh-CN": "One UI 9.0  ·  R9.3 完整安装",
-        "zh-TW": "One UI 9.0  ·  R9.3 完整安裝",
-        "vi": "One UI 9.0  ·  Cài đặt đầy đủ R9.3",
-        "ru": "One UI 9.0  ·  Полная установка R9.3"
-      }
     }
   ]
 }

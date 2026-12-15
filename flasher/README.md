@@ -8,6 +8,8 @@ v0.3.20부터 펌웨어 목록은 실행 파일에 내장하지 않습니다. �
 
 커널은 [전용 변환 도구](https://github.com/arkinu19/TB371FC-Flash/tree/v1.1.0/kernel-edl)로 패키징하며 설치할 때는 승인된 Android USB 디버깅 연결과 일치하는 부팅 정보가 필요합니다. 수동 9008 진입은 지원하지 않습니다. 기존 v1.0.0은 새 프로필을 건너뜁니다.
 
+표시 이름은 릴리즈 첨부파일 tb371fc-flash-v1.json의 title과 titles에서 관리합니다. kernel_index에는 원본 서명 목록의 줄바꿈을 보존합니다. 이 저장소의 flasher/kernel-edl-2 폴더에는 배포 시점 사본이 있습니다. 목록을 갱신할 때 릴리즈의 첨부파일도 갱신하세요.
+
 ## 새 패키지 올리기
 
 1. 이 저장소의 `flasher/make-release-manifest.py`로 검증된 TB371FC EDL ZIP을 분할하세요. 이 스크립트는 업로드하거나 기기를 조작하지 않습니다.

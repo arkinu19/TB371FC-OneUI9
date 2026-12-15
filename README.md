@@ -1,79 +1,66 @@
-![One UI 9.0 for TB371FC · Android 17](assets/banner.svg)
+**[한국어](README.md)** · [English](docs/README.en.md) · [日本語](docs/README.ja.md) · [简体中文](docs/README.zh-CN.md) · [繁體中文](docs/README.zh-TW.md) · [Tiếng Việt](docs/README.vi.md) · [Русский](docs/README.ru.md)
 
-# Lenovo Xiaoxin Pad Pro 12.7 (2023) · TB371FC
+![TB371FC용 One UI 9.0 · Android 17](assets/banner.svg)
 
-레노버 샤오신패드 프로 12.7 **2023년형**에 갤럭시 탭 S9+ (SM-X810) 기반 One UI 9.0을 이식한 비공식 커스텀 ROM입니다. 설치 방법과 변경 내용을 이곳에 정리했습니다. 업데이트 파일은 [별도 OTA 저장소](https://github.com/arkinu19/TB371FC-OneUI9-OTA)에서 배포합니다.
+# One UI 9.0 · Lenovo Xiaoxin Pad Pro 12.7 (2023)
 
-**[최신 OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest)** · [전체 패치노트](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases) · [English](#english)
+**TB371FC 전용** 비공식 Android 17 ROM입니다. 갤럭시 탭 S9+ (SM-X810)의 One UI 9.0을 이식했습니다. Lenovo와 Samsung이 배포하는 공식 펌웨어가 아닙니다.
 
-## 어디서 시작하나요?
+**[Windows용 TB371FC Flash](https://github.com/arkinu19/TB371FC-Flash/releases/latest)** · [R9.3 전체 설치 파일](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/r9.3-edl-full) · [최신 OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest) · [전체 변경 기록](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases)
 
 > [!WARNING]
-> **TB371FC 전용입니다.** 화면 크기가 같아도 모델 번호가 다르면 설치하지 마세요. R5 전체 설치는 기기 데이터를 지우고 부트로더를 다시 잠그는 절차를 포함합니다. 설치 전에 중요한 파일을 다른 기기에 백업하세요. **OTA ZIP은 초기 설치용이 아닙니다.**
+> **설치 전에 모델 번호를 확인하고 다른 기기에 백업하세요.** 화면 크기가 같아도 TB371FC가 아니면 설치하지 마세요. 전체 설치와 ZUI 복원은 내부 데이터를 지웁니다. 부트로더 잠금 상태를 바꿀 때도 데이터가 삭제될 수 있습니다.
 
-| 현재 상태 | 다음 단계 |
-| :--- | :--- |
-| 순정 ZUI에서 처음 설치 | Windows PC에서 **R5 전체 설치** → **R7 델타 적용** → 태블릿에서 OTA 업데이트 |
-| R5 EDL Relock 설치 완료 | 이 버전 전용 **R5 → R7 델타**를 적용합니다. |
-| R6 등 다른 구버전 | R5 전용 델타를 쓰지 마세요. 현재 설치본에 맞는 R7 설치 방법을 먼저 확인하세요. |
-| 이 ROM의 R7 이상 | **설정 → 소프트웨어 업데이트**에서 공식 저장소를 선택하고 최신 누적 패치를 설치하세요. 중간 버전을 하나씩 설치할 필요가 없습니다. |
-| KernelSU Next 커널 (OTG 수정) | One UI R7 / R8 EDL 설치 기기에서 **TB371FC Flash v0.3.11** 또는 [KernelSU Next OTG Fix #13 릴리스](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/ksu-edl-otg-fix-13)를 통해 데이터 유지 상태로 적용할 수 있습니다. |
-| TB371FC Flash | [GitHub 동적 목록 버전](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/flash-v0.3.20-live-catalog) · [새 패키지 등록 방법](flasher/README.md) |
-| One UI 순정 커널 복원 | KernelSU Next에서 원래 커널로 돌아갈 때 [순정 커널 복원 안내](docs/stock-kernel-restore/README.md)를 참고하세요. 전체 ROM 재설치가 아닙니다. |
+## 어떤 파일이 필요한가요?
+
+| 현재 상태 | 권장 방법 |
+| --- | --- |
+| 순정 ZUI에서 처음 설치하거나 새로 설치 | Windows에서 **R9.3 전체 설치**를 선택하세요. R5와 R7을 거치지 않아도 됩니다. |
+| 이 ROM의 R7 이상 사용 중 | 태블릿에서 **설정 → 소프트웨어 업데이트**를 열고 공식 저장소에서 최신 누적 OTA를 설치하세요. 중간 버전을 순서대로 설치할 필요가 없습니다. |
+| R5 또는 R6 사용 중 | 현재 설치본에 맞는 R7 패치를 적용한 뒤 OTA를 사용하세요. **R5 → R7 델타는 R5 EDL Relock 전용**입니다. GitHub에 해당 패치가 없으면 일치하는 로컬 ZIP이 필요합니다. |
+| Lenovo 순정 OS로 복원 | [ZUI 16.0.474 전체 복원](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/zui-edl-16.0.474)을 선택하세요. 내부 데이터가 삭제됩니다. |
+
+## Windows에서 R9.3 처음 설치하기
+
+1. [TB371FC Flash v1.0.0 사용 안내](https://github.com/arkinu19/TB371FC-Flash/blob/main/README.md)를 확인하고 **TB371FC-Flash-Windows-x64.zip**을 새 폴더에 전부 풉니다. `tools`와 `driver` 폴더를 실행 파일 옆에 두세요.
+2. 다른 Android 기기를 분리하고 `TB371FC-Flash.exe`를 실행합니다. 9008 드라이버가 없다면 앱 상단의 설치 버튼을 사용하세요.
+3. **Flash → One UI 9.0 · R9.3 전체 설치**를 선택하고 먼저 다운로드와 SHA-256 검증을 실행합니다. 앱이 분할 파일 6개를 받아 합칩니다. GitHub의 **Source code**나 OTA ZIP으로는 처음 설치할 수 없습니다.
+4. 대상 기기와 데이터 삭제 안내를 확인한 후 앱의 연결 안내를 따르세요. 수동 9008 모드에서는 모델을 자동 확인할 수 없습니다. 쓰기가 끝날 때까지 USB를 분리하지 마세요.
+5. 부팅 후 **설정 → 소프트웨어 업데이트**에서 새 업데이트를 확인합니다.
 
 <details>
-<summary>R5 전체 설치본과 R7 델타를 가지고 있다면</summary>
+<summary>기존 R5 전체 설치본과 R7 델타를 보유한 경우</summary>
 
-1. 태블릿에서 USB 디버깅을 켜고 Windows PC에 연결합니다. 태블릿에 연결 승인 창이 뜨면 해당 PC를 확인하세요.
-2. R5 폴더에서 `TB371FC_R5_Flasher.bat`을 실행합니다. Qualcomm 9008 드라이버가 없다면 도구 안의 설치 버튼을 사용하세요.
-3. 기기가 ADB로 인식되고 백업이 끝났다면 R5 클린 설치를 진행합니다. 부트로더 잠금 상태에 따라 표시되는 안내를 끝까지 따르세요.
-4. R5 EDL Relock 설치를 마친 뒤 델타 폴더의 `TB371FC_R5_to_R7_Delta_Update.bat`을 실행해 R7을 적용합니다.
-5. R7 부팅 후 설정에서 최신 OTA를 확인합니다.
-
-초기 설치 패키지는 이 저장소에서 배포하지 않습니다. 자세한 설치 조건은 각 패키지에 동봉된 안내서를 확인하세요.
+R5 전체 설치는 데이터를 지우고 부트로더를 다시 잠그는 절차를 포함합니다. USB 디버깅을 켜고 PC를 승인한 뒤 R5 폴더의 `TB371FC_R5_Flasher.bat`과 동봉된 안내를 따르세요. R5 EDL Relock 설치가 완료된 기기에서만 `TB371FC_R5_to_R7_Delta_Update.bat`을 실행합니다. R7 부팅 후 설정에서 OTA를 확인하세요.
 
 </details>
 
-## 태블릿에 맞춰 바꾼 부분
+## 커널을 변경하거나 복원하려면
 
-- **키보드와 DeX** · 레노버 정품 키보드의 트랙패드 제스처와 오른쪽 Alt 한영 전환을 지원하고, DeX에서 HDMI 오디오 장치를 인식하도록 수정했습니다.
-- **스타일러스 펜** · 설정에서 펜 메뉴를 열 수 있습니다. One UI 메뉴와 ZUI 플로팅 메뉴를 선택하는 기능은 테스트 중입니다.
-- **Smart View** · 화면을 다시 연결할 때 다른 기기 기록을 지우지 않고 문제가 생긴 기기만 다시 페어링할 수 있습니다.
-- **OTA와 버그 리포트** · 설정에서 업데이트를 확인하고, 문의를 보낸 뒤 같은 화면에서 답변을 볼 수 있습니다. 앱과 패치노트는 한국어, 영어, 일본어, 중국어 간체·번체, 베트남어, 러시아어를 지원합니다.
+- [KernelSU Next OTG Fix #13](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/ksu-edl-otg-fix-13)은 USB-C 허브와 HDMI 출력 문제를 수정합니다. 릴리스에 명시된 대상은 **One UI R7 / R8 EDL**입니다. 다른 버전에 적용하기 전에 호환성을 확인하세요.
+- [One UI 순정 커널 복원](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/stock-kernel-restore-v1)은 KernelSU Next에서 원래 **#1 커널**로 돌아가는 기능입니다. One UI와 사용자 데이터는 유지됩니다. Android에서 USB 디버깅을 승인해야 하며, 앱이 부팅 구성을 확인할 수 있는 A 슬롯에서만 지원합니다. 수동 9008 모드는 지원하지 않습니다.
 
-## 업데이트 기록
+## R9.3 및 이전 업데이트
 
 | 버전 | 주요 변경 사항 |
-| :--- | :--- |
-| [R8.2 · v22](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v22) | 앱에서 패치 상태 비교, 최대 3분간 문제 재현 기록, 진단 메뉴 개선 |
-| [R8.1 · v21](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v21) | 가로 화면의 서클 투 서치 터치 위치 수정, 실제 설치된 OTA 버전 표시 |
-| [R8 · v20](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v20) | 7개 언어 지원, Smart View 재페어링, 블루투스 오디오·원더랜드 배경화면·DeX HDMI 오디오 수정 |
+| --- | --- |
+| [R9.3 · v26](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v26) | Smart View 연결 호환성 개선. 지원 디스플레이에서 1080p 60fps를 사용하거나 업데이트 앱 메뉴에서 30fps를 선택할 수 있습니다. HDCP를 지원하지 않아 DRM 보호 영상은 무선 미러링으로 재생할 수 없습니다. |
+| [R9.2 · v25](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v25) | 버그 리포트 채팅에서 요청받은 진단 항목을 확인하고 전송을 허용하거나 거절할 수 있습니다. |
+| [R9.1 · v24](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v24) | 재부팅 후 zRAM 설정 유지, USB 디버깅을 껐을 때 파일·사진 전송 오류 수정 |
+| [R9 · v23](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v23) | 배터리 사용량 표시 복원, Dolby Atmos와 삼성 이퀄라이저 동시 지원, 얼굴 인식 개선, 삼성 노트 펜 버튼 지우개 지원(BTP-131에서 확인) |
 
 <details>
-<summary>R5부터 R7.6까지의 주요 작업</summary>
+<summary>R5부터 R8.2까지의 주요 변경 사항</summary>
 
-- **R5** · ZUI 16.0.474를 기반으로 Windows용 전체 설치 도구에 9008 드라이버와 부트로더 재잠금 절차를 통합했습니다.
-- **R6 핫픽스** · 설정 앱에서 OTA를 사용할 수 있도록 통합하고 얼굴 인식과 재부팅 후 블루투스 페어링 유지를 개선했습니다.
-- **R7** · R5에서 업데이트할 수 있는 델타 패치를 제공하고 exFAT SD 카드 인식과 DeX 가상 터치패드 동작을 수정했습니다.
-- **R7.1–R7.3** · 정품 키보드 트랙패드와 한영 전환, 업데이트 저장소 선택, 재부팅 후 배경화면 복원을 개선했습니다.
-- **R7.4–R7.6** · 버그 리포트에 1:1 답변과 펜 진단을 추가하고, 펜 완충 시 반복 연결 문제와 카메라 동영상 녹음을 개선했습니다.
+- **R5–R6** · ZUI 16.0.474 기반 설치 도구, 설정 앱의 OTA 통합, 얼굴 인식과 블루투스 페어링 유지 개선
+- **R7–R7.6** · exFAT SD 카드, DeX 가상 터치패드, 정품 키보드 트랙패드와 오른쪽 Alt 한영 전환, 펜 진단, 카메라 동영상 녹음 개선
+- **[R8](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v20)–[R8.1](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v21)** · 7개 언어 지원, Smart View 재페어링, DeX HDMI 오디오와 가로 화면 서클 투 서치 터치 위치 수정
+- **[R8.2](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v22)** · [패치 상태 비교](https://github.com/arkinu19/TB371FC-OneUI9-OTA/tree/main/patch-catalogs)와 최대 3분간 기기 진단 기록 지원
 
 </details>
 
-## 문제가 생겼다면
+## 문제 신고
 
-**설정 → 소프트웨어 업데이트 → 버그 리포트**에서 설치 버전, 문제가 생긴 순서와 연결한 기기 모델을 알려 주세요.
+**설정 → 소프트웨어 업데이트 → 버그 리포트**에 설치 버전, 재현 순서, 연결한 기기 모델을 적어 주세요. 기존 문의에 답장할 때 403 오류가 나면 이전 문의 번호를 포함해 새 문의를 작성하세요. 진단 파일이나 개인 정보는 공개 게시판에 올리지 마세요.
 
-- R8.2부터 앱에서 설치된 패치를 [버전별 비교 기준](https://github.com/arkinu19/TB371FC-OneUI9-OTA/tree/main/patch-catalogs)과 대조할 수 있습니다. 재현이 필요하면 **기기 진단**에서 최대 3분간 기록한 뒤 첨부할 수 있습니다. 진단 결과는 **전송**을 누르기 전에는 업로드되지 않습니다.
-- 기존 문의에 답장할 때 **403** 오류가 나면 새 문의에 이전 문의 번호를 적어 보내 주세요. 개인 정보나 진단 파일은 공개 게시판에 올리지 마세요.
-
-**확인 중인 문제** · 일부 TV에서 Smart View 연결이 끊기거나, 펜 모델에 따라 버튼과 충전 상태 표시가 동작하지 않을 수 있습니다. R8.2에는 이 문제를 해결하는 추가 패치가 포함되지 않았습니다. KernelSU 커널 사용 시 USB-C OTG 허브/HDMI가 동작하지 않던 문제는 [KernelSU Next OTG Fix (EDL #13)](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/ksu-edl-otg-fix-13) 커널 패치와 **TB371FC Flash v0.3.11**에서 수정되었습니다.
-
-## English
-
-Unofficial Android 17 / One UI 9.0 port for the **Lenovo Xiaoxin Pad Pro 12.7 (2023), TB371FC only**. This project is independent of Lenovo and Samsung.
-
-- **First install:** Back up your data. The R5 clean install wipes the device and includes a bootloader relock step. Only the R5 EDL Relock build can use the R5 → R7 delta. An OTA ZIP alone cannot install this ROM on stock ZUI.
-- **R7 or newer:** Open **Settings → Software update** and use the official channel for the [latest cumulative OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest).
-- **KernelSU Next OTG Fix (EDL #13):** Fixes USB-C OTG host (`otg_state`) and VBUS regulator (`gpio_boost_en` fallback) on the KernelSU built-in kernel, available in [Release ksu-edl-otg-fix-13](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/ksu-edl-otg-fix-13) and **TB371FC Flash v0.3.11**.
-- **Support:** Use **Settings → Software update → Bug Report**. If a reply fails with HTTP 403, open a new report and include the previous ticket number. Keep diagnostic files out of public posts.
+[플래셔 소스 코드](https://github.com/arkinu19/TB371FC-Flash) · [펌웨어 목록 등록 방법](flasher/README.md)

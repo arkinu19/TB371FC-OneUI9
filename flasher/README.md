@@ -4,7 +4,7 @@ v0.3.20부터 펌웨어 목록은 실행 파일에 내장하지 않습니다. �
 
 ## 커널 EDL 4종
 
-[Flash v1.1.0](https://github.com/arkinu19/TB371FC-Flash/releases/tag/v1.1.0)부터 [커널 EDL 릴리즈](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/kernel-edl-2)의 [4개 항목](kernel-edl-2/tb371fc-flash-v1.json)을 지원합니다. R9.3용은 **OneUI9-Original #1**과 **OneUI9-KSU-Original #13**입니다. 최적화판은 OneUI9-Optimized #18과 OneUI9-KSU-Optimized #17입니다.
+[Flash v1.1.0](https://github.com/arkinu19/TB371FC-Flash/releases/tag/v1.1.0)부터 [커널 EDL 릴리즈](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/kernel-edl-2)의 [4개 항목](kernel-edl-2/tb371fc-flash-v1.json)을 지원합니다. R9.3용은 **OneUI9-Original #1**과 **OneUI9-KSU-Original #13**입니다. R10용은 **OneUI9-Optimized #18**과 **OneUI9-KSU-Optimized #17**입니다.
 
 커널은 [전용 변환 도구](https://github.com/arkinu19/TB371FC-Flash/tree/v1.1.0/kernel-edl)로 패키징하며 설치할 때는 승인된 Android USB 디버깅 연결과 일치하는 부팅 정보가 필요합니다. 수동 9008 진입은 지원하지 않습니다. 기존 v1.0.0은 새 프로필을 건너뜁니다.
 

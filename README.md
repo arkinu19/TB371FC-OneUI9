@@ -6,7 +6,7 @@
 
 **TB371FC 전용** 비공식 Android 17 ROM입니다. 갤럭시 탭 S9+ (SM-X810)의 One UI 9.0을 이식했습니다. Lenovo와 Samsung이 배포하는 공식 펌웨어가 아닙니다.
 
-**[Windows용 TB371FC Flash](https://github.com/arkinu19/TB371FC-Flash/releases/latest)** · [TB371FC Flash v1.0.0 사용 안내](https://github.com/arkinu19/TB371FC-Flash/blob/main/README.md) · [최신 OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest) · [OTA 사용 안내](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/README.md) · [전체 변경 기록](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases)
+**[Windows용 TB371FC Flash](https://github.com/arkinu19/TB371FC-Flash/releases/latest)** · [TB371FC Flash v1.1.0 사용 안내](https://github.com/arkinu19/TB371FC-Flash/blob/main/README.md) · [최신 OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest) · [OTA 사용 안내](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/README.md) · [전체 변경 기록](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases)
 
 > [!WARNING]
 > **설치 전에 모델 번호를 확인하고 다른 기기에 백업하세요.** 화면 크기가 같아도 TB371FC가 아니면 설치하지 마세요. 전체 설치와 ZUI 복원은 내부 데이터를 지웁니다. 부트로더 잠금 상태를 바꿀 때도 데이터가 삭제될 수 있습니다.

@@ -6,7 +6,7 @@
 
 这是 **TB371FC 专用**的非官方 Android 17 ROM，从三星 Galaxy Tab S9+ (SM-X810) 的 One UI 9.0 移植而来。联想和三星均未发布此固件。
 
-**[Windows 版 TB371FC Flash](https://github.com/arkinu19/TB371FC-Flash/releases/latest)** · [TB371FC Flash v1.0.0 使用指南](https://github.com/arkinu19/TB371FC-Flash/blob/main/docs/README.zh-CN.md) · [最新 OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest) · [OTA 使用指南](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/docs/README.zh-CN.md) · [完整更新日志](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases)
+**[Windows 版 TB371FC Flash](https://github.com/arkinu19/TB371FC-Flash/releases/latest)** · [TB371FC Flash v1.1.0 使用指南](https://github.com/arkinu19/TB371FC-Flash/blob/main/docs/README.zh-CN.md) · [最新 OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest) · [OTA 使用指南](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/docs/README.zh-CN.md) · [完整更新日志](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases)
 
 > [!WARNING]
 > **安装前请核对型号，并将数据备份到其他设备。** 即使屏幕尺寸相同，只要型号不是 TB371FC，就请勿安装。完整安装和恢复 ZUI 均会清除设备内部数据。更改引导加载程序的锁定状态时，也可能清除数据。

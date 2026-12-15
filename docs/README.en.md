@@ -6,7 +6,7 @@
 
 This unofficial Android 17 ROM brings One UI 9.0 from the Galaxy Tab S9+ (SM-X810) to the **TB371FC only**. The project is independent of Lenovo and Samsung.
 
-**[TB371FC Flash for Windows](https://github.com/arkinu19/TB371FC-Flash/releases/latest)** · [TB371FC Flash v1.0.0 guide](https://github.com/arkinu19/TB371FC-Flash/blob/main/docs/README.en.md) · [Latest OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest) · [OTA guide](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/docs/README.en.md) · [All release notes](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases)
+**[TB371FC Flash for Windows](https://github.com/arkinu19/TB371FC-Flash/releases/latest)** · [TB371FC Flash v1.1.0 guide](https://github.com/arkinu19/TB371FC-Flash/blob/main/docs/README.en.md) · [Latest OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest) · [OTA guide](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/docs/README.en.md) · [All release notes](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases)
 
 > [!WARNING]
 > **Check the model number and back up your files to another device.** Even if the screen size matches, install this ROM only on a TB371FC. A full installation or restoring ZUI erases internal storage. Changing the bootloader lock state can also erase data.

@@ -6,7 +6,7 @@
 
 Неофициальная прошивка на базе Android 17 **только для TB371FC**. Это порт One UI 9.0 с Galaxy Tab S9+ (SM-X810). Lenovo и Samsung не выпускают эту прошивку.
 
-**[TB371FC Flash для Windows](https://github.com/arkinu19/TB371FC-Flash/releases/latest)** · [Инструкция по работе с TB371FC Flash v1.0.0](https://github.com/arkinu19/TB371FC-Flash/blob/main/docs/README.ru.md) · [Последнее OTA-обновление](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest) · [Инструкция по OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/docs/README.ru.md) · [Полная история изменений](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases)
+**[TB371FC Flash для Windows](https://github.com/arkinu19/TB371FC-Flash/releases/latest)** · [Инструкция по работе с TB371FC Flash v1.1.0](https://github.com/arkinu19/TB371FC-Flash/blob/main/docs/README.ru.md) · [Последнее OTA-обновление](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest) · [Инструкция по OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/docs/README.ru.md) · [Полная история изменений](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases)
 
 > [!WARNING]
 > **Перед установкой проверьте номер модели и сохраните резервную копию на другом устройстве.** Устанавливайте прошивку только на TB371FC. Одинаковый размер экрана не гарантирует совместимость. При полной установке или восстановлении ZUI данные во внутренней памяти удаляются. Блокировка или разблокировка загрузчика также может привести к удалению данных.

@@ -6,7 +6,7 @@
 
 **TB371FC 専用**の非公式 Android 17 ROM です。Galaxy Tab S9+ (SM-X810) の One UI 9.0 を移植しています。Lenovo や Samsung が配布する公式ファームウェアではありません。
 
-**[Windows 版 TB371FC Flash](https://github.com/arkinu19/TB371FC-Flash/releases/latest)** · [TB371FC Flash v1.0.0 の使い方](https://github.com/arkinu19/TB371FC-Flash/blob/main/docs/README.ja.md) · [最新の OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest) · [OTA の使い方](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/docs/README.ja.md) · [変更履歴](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases)
+**[Windows 版 TB371FC Flash](https://github.com/arkinu19/TB371FC-Flash/releases/latest)** · [TB371FC Flash v1.1.0 の使い方](https://github.com/arkinu19/TB371FC-Flash/blob/main/docs/README.ja.md) · [最新の OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest) · [OTA の使い方](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/docs/README.ja.md) · [変更履歴](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases)
 
 > [!WARNING]
 > **インストール前にモデル番号を確認し、別の機器にデータをバックアップしてください。** 画面サイズが同じでも、TB371FC 以外にはインストールしないでください。フルインストールと ZUI の復元では内部データが消去されます。ブートローダーのロック状態を変更する際にも、データが消去されることがあります。

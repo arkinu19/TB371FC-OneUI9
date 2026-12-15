@@ -105,26 +105,6 @@
       "titles": {
         "ko": "R5 → R6  ·  델타 패치"
       }
-    },
-    {
-      "file": "TB371FC_KernelSU_Next_OTG_Fix_EDL_Patch.zip",
-      "size": 40199079,
-      "root": "tb371fc-ksu-edl-patcher",
-      "parts": [
-        "21069389483b428d656843455dedd2015e4257c3279406a4b8561a9a7ed84007"
-      ],
-      "kind": "kernel_su",
-      "model": "TB371FC",
-      "title": "KernelSU Next  ·  OTG fix kernel",
-      "titles": {
-        "ko": "KernelSU Next  ·  OTG 수정 커널",
-        "en": "KernelSU Next  ·  OTG fix kernel",
-        "ja": "KernelSU Next  ·  OTG 修正カーネル",
-        "zh-CN": "KernelSU Next  ·  OTG 修复内核",
-        "zh-TW": "KernelSU Next  ·  OTG 修復核心",
-        "vi": "KernelSU Next  ·  Kernel sửa OTG",
-        "ru": "KernelSU Next  ·  Ядро с фиксом OTG"
-      }
     }
   ]
 }

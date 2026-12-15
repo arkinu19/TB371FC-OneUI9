@@ -6,7 +6,7 @@
 
 Đây là bản ROM Android 17 không chính thức **chỉ dành cho TB371FC**, được chuyển thể từ One UI 9.0 trên Galaxy Tab S9+ (SM-X810). Lenovo và Samsung không phát hành bản firmware này.
 
-**[TB371FC Flash cho Windows](https://github.com/arkinu19/TB371FC-Flash/releases/latest)** · [Hướng dẫn sử dụng TB371FC Flash v1.0.0](https://github.com/arkinu19/TB371FC-Flash/blob/main/docs/README.vi.md) · [OTA mới nhất](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest) · [Hướng dẫn sử dụng OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/docs/README.vi.md) · [Toàn bộ nhật ký thay đổi](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases)
+**[TB371FC Flash cho Windows](https://github.com/arkinu19/TB371FC-Flash/releases/latest)** · [Hướng dẫn sử dụng TB371FC Flash v1.1.0](https://github.com/arkinu19/TB371FC-Flash/blob/main/docs/README.vi.md) · [OTA mới nhất](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest) · [Hướng dẫn sử dụng OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/docs/README.vi.md) · [Toàn bộ nhật ký thay đổi](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases)
 
 > [!WARNING]
 > **Kiểm tra mã model và sao lưu dữ liệu sang một thiết bị khác trước khi cài đặt.** Dù có cùng kích thước màn hình, chỉ cài đặt trên TB371FC. Cài đặt đầy đủ và khôi phục ZUI sẽ xóa dữ liệu trong bộ nhớ trong. Dữ liệu cũng có thể bị xóa khi thay đổi trạng thái khóa của bộ nạp khởi động.

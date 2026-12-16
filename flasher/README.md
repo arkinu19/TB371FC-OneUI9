@@ -2,6 +2,10 @@
 
 v0.3.20부터 펌웨어 목록은 실행 파일에 내장하지 않습니다. 시작할 때와 **90초마다** 이 저장소의 공개 릴리스를 조회합니다. **새로고침** 버튼으로 즉시 다시 조회할 수 있습니다. GitHub API가 잠시 제한되면 마지막으로 확인한 목록을 유지합니다.
 
+## R10 EDL 전체 설치
+
+순정 ZUI에서 처음 설치하거나 새로 설치하려면 [R10 EDL 전체 설치](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r10)를 선택하세요. 순정 최적화 커널 **OneUI9-Optimized**가 포함됩니다. 전체 설치는 내부 데이터를 지우므로 먼저 백업하세요. R7 이상을 사용 중이면 태블릿에서 [공식 R10 누적 OTA v27](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v27)로 업데이트할 수 있습니다.
+
 ## 커널 EDL 4종
 
 [Flash v1.1.0](https://github.com/arkinu19/TB371FC-Flash/releases/tag/v1.1.0)부터 [커널 EDL 릴리즈](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/kernel-edl-2)의 [4개 항목](kernel-edl-2/tb371fc-flash-v1.json)을 지원합니다. R9.3용은 **OneUI9-Original #1**과 **OneUI9-KSU-Original #13**입니다. R10용은 **OneUI9-Optimized #18**과 **OneUI9-KSU-Optimized #17**입니다.
@@ -29,3 +33,5 @@ python flasher/make-release-manifest.py example.zip --root example-build --kind 
 ## English
 
 The app refreshes this repository's public releases at startup and every 90 seconds. To add firmware without rebuilding the app, attach a **tb371fc-flash-v1.json** manifest and all split ZIP parts to the same published, non-prerelease GitHub release. Use the generator above and select the layout that matches the already validated TB371FC package. Changes appear after GitHub serves the published metadata; Refresh can be used immediately.
+
+The [R10 EDL full installation](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r10) includes the optimized stock **OneUI9-Optimized** kernel and erases internal storage. For an existing installation of R7 or later, use the [official R10 cumulative OTA v27](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v27).

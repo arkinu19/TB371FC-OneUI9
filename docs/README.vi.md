@@ -15,8 +15,8 @@
 
 | Trạng thái hiện tại | Cách thực hiện đề xuất |
 | --- | --- |
-| Cài lần đầu từ ZUI gốc hoặc cài mới | **Gói cài đặt đầy đủ R10** đang được chuẩn bị và chưa có sẵn để tải xuống. Không thể dùng OTA để cài đặt lần đầu. |
-| Đang dùng ROM này từ R7 trở lên | Trên máy tính bảng, mở **Cài đặt → Cập nhật phần mềm** và cài gói OTA tích lũy mới nhất từ kho phát hành chính thức. Bạn có thể cài trực tiếp mà không cần qua từng phiên bản trung gian. |
+| Cài lần đầu từ ZUI gốc hoặc cài mới | Chọn [Cài đặt đầy đủ R10 qua EDL](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r10) trong TB371FC Flash cho Windows. Gói này đi kèm nhân gốc đã tối ưu **OneUI9-Optimized**. Cài đặt đầy đủ sẽ xóa dữ liệu trong bộ nhớ trong. OTA chỉ dùng để cập nhật ROM đã cài. |
+| Đang dùng ROM này từ R7 trở lên | Trên máy tính bảng, mở **Cài đặt → Cập nhật phần mềm** và cài [gói OTA tích lũy R10 · v27](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v27) từ kho phát hành chính thức. Bạn có thể cài trực tiếp mà không cần qua từng phiên bản trung gian. |
 | Đang dùng R5 hoặc R6 | Áp dụng bản vá R7 phù hợp với bản đang cài rồi mới cập nhật qua OTA. **Bản cập nhật delta từ R5 lên R7 chỉ dành cho R5 EDL Relock**. Nếu GitHub không có bản vá đó, hãy dùng tệp ZIP tương ứng trên máy tính. |
 | Khôi phục hệ điều hành gốc của Lenovo | Chọn [Khôi phục đầy đủ ZUI 16.0.474](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/zui-edl-16.0.474). Thao tác này sẽ xóa dữ liệu trong bộ nhớ trong. |
 

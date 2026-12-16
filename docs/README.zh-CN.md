@@ -15,8 +15,8 @@
 
 | 当前状态 | 推荐方法 |
 | --- | --- |
-| 从原厂 ZUI 首次安装，或全新安装 | **R10 完整安装包**正在准备中，暂未开放下载。OTA 无法用于首次安装。 |
-| 正在使用此 ROM 的 R7 或更高版本 | 在平板上打开**设置 → 软件更新**，从官方仓库安装最新的累积 OTA，无需依次安装中间版本。 |
+| 从原厂 ZUI 首次安装，或全新安装 | 在 Windows 版 TB371FC Flash 中选择 [R10 EDL 完整安装](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r10)。安装包内置原厂优化内核 **OneUI9-Optimized**。完整安装会清除内部存储中的数据。OTA 无法用于首次安装。 |
+| 正在使用此 ROM 的 R7 或更高版本 | 在平板上打开**设置 → 软件更新**，从官方仓库安装[R10 累积 OTA · v27](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v27)，无需依次安装中间版本。 |
 | 正在使用 R5 或 R6 | 先应用与当前安装版本匹配的 R7 补丁，再使用 OTA。**R5 → R7 增量补丁仅适用于 R5 EDL Relock**。 如果 GitHub 上没有该补丁，请准备匹配的本地 ZIP 文件。 |
 | 恢复联想原厂系统 | 选择 [ZUI 16.0.474 完整恢复](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/zui-edl-16.0.474)。设备内部数据将被清除。 |
 

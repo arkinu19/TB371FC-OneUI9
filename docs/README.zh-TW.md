@@ -15,8 +15,8 @@
 
 | 目前狀態 | 建議做法 |
 | --- | --- |
-| 從原廠 ZUI 首次安裝，或全新安裝 | **R10 完整安裝套件**正在準備中，目前尚未開放下載。OTA 無法用於首次安裝。 |
-| 正在使用此 ROM 的 R7 或更新版本 | 在平板上開啟**設定 → 軟體更新**，從官方儲存庫安裝最新的累積 OTA，無須依序安裝中間版本。 |
+| 從原廠 ZUI 首次安裝，或全新安裝 | 在 Windows 版 TB371FC Flash 中選擇 [R10 EDL 完整安裝](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r10)。安裝套件內建原廠最佳化核心 **OneUI9-Optimized**。完整安裝會清除內部儲存空間的資料。OTA 無法用於首次安裝。 |
+| 正在使用此 ROM 的 R7 或更新版本 | 在平板上開啟**設定 → 軟體更新**，從官方儲存庫安裝[R10 累積 OTA · v27](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v27)，無須依序安裝中間版本。 |
 | 正在使用 R5 或 R6 | 先套用符合目前安裝版本的 R7 修補程式，再使用 OTA。**R5 → R7 差異修補程式僅適用於 R5 EDL Relock**。 如果 GitHub 上沒有該修補程式，請準備相符的本機 ZIP 檔。 |
 | 還原 Lenovo 原廠系統 | 選擇 [ZUI 16.0.474 完整還原](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/zui-edl-16.0.474)。裝置內部資料將被清除。 |
 

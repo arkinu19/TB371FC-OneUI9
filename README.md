@@ -15,8 +15,8 @@
 
 | 현재 상태 | 권장 방법 |
 | --- | --- |
-| 순정 ZUI에서 처음 설치하거나 새로 설치 | **R10 전체 설치 파일**은 준비 중이며 아직 다운로드할 수 없습니다. OTA는 첫 설치에 사용할 수 없습니다. |
-| 이 ROM의 R7 이상 사용 중 | 태블릿에서 **설정 → 소프트웨어 업데이트**를 열고 공식 저장소에서 최신 누적 OTA를 설치하세요. 중간 버전을 순서대로 설치할 필요가 없습니다. |
+| 순정 ZUI에서 처음 설치하거나 새로 설치 | Windows용 TB371FC Flash에서 [R10 EDL 전체 설치](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r10)를 선택하세요. 순정 최적화 커널 **OneUI9-Optimized**가 포함되며, 전체 설치 시 내부 데이터가 삭제됩니다. OTA는 첫 설치에 사용할 수 없습니다. |
+| 이 ROM의 R7 이상 사용 중 | 태블릿에서 **설정 → 소프트웨어 업데이트**를 열고 공식 저장소에서 [R10 누적 OTA · v27](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v27)를 설치하세요. 중간 버전을 순서대로 설치할 필요가 없습니다. |
 | R5 또는 R6 사용 중 | 현재 설치본에 맞는 R7 패치를 적용한 뒤 OTA를 사용하세요. **R5 → R7 델타는 R5 EDL Relock 전용**입니다. GitHub에 해당 패치가 없으면 일치하는 로컬 ZIP이 필요합니다. |
 | Lenovo 순정 OS로 복원 | [ZUI 16.0.474 전체 복원](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/zui-edl-16.0.474)을 선택하세요. 내부 데이터가 삭제됩니다. |
 

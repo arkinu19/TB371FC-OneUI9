@@ -15,8 +15,8 @@ This unofficial Android 17 ROM brings One UI 9.0 from the Galaxy Tab S9+ (SM-X81
 
 | Current setup | Recommended action |
 | --- | --- |
-| Stock ZUI or a fresh installation | The **R10 full installation package** is in preparation and is not yet available for download. OTA cannot be used for a first installation. |
-| R7 or later of this ROM | Open **Settings → Software update** on the tablet and install the latest cumulative OTA from the official channel. You can skip intermediate releases. |
+| Stock ZUI or a fresh installation | Select [R10 EDL Full Install](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r10) in TB371FC Flash for Windows. It includes the optimized stock kernel **OneUI9-Optimized**. A full installation erases internal storage. OTA updates require an existing installation. |
+| R7 or later of this ROM | Open **Settings → Software update** on the tablet and install the [R10 cumulative OTA · v27](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v27) from the official channel. You can skip intermediate releases. |
 | R5 or R6 | Apply the R7 patch for your installed build before using OTA. **The R5 → R7 delta requires R5 EDL Relock.** If the patch is unavailable on GitHub, supply the matching local ZIP. |
 | Returning to Lenovo’s original OS | Choose [ZUI 16.0.474 stock restore](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/zui-edl-16.0.474). This erases internal storage. |
 

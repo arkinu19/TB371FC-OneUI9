@@ -1,6 +1,10 @@
-[![Buy me a coffee](https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=%E2%98%95&slug=arkinu19&button_colour=5F7FFF&font_colour=ffffff&font_family=Lato&outline_colour=000000&coffee_colour=FFDD00)](https://www.buymeacoffee.com/arkinu19)
-
 ![One UI 9.0 · Android 17 · Lenovo TB371FC](assets/banner.svg)
+
+<p align="center">
+  <a href="https://www.buymeacoffee.com/arkinu19">
+    <img src="https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&amp;emoji=%E2%98%95&amp;slug=arkinu19&amp;button_colour=5F7FFF&amp;font_colour=ffffff&amp;font_family=Lato&amp;outline_colour=000000&amp;coffee_colour=FFDD00" alt="Buy me a coffee" />
+  </a>
+</p>
 
 갤럭시 탭 S9+ (SM-X810)의 One UI 9.0을 Lenovo Xiaoxin Pad Pro 12.7 (2023, **TB371FC**)에 이식한 비공식 Android 17 ROM입니다. Lenovo와 Samsung의 공식 펌웨어가 아닙니다.
 

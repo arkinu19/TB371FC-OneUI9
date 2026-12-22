@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.wssyncmldm"
+    android:versionCode="900000092"
+    android:versionName="TB371FC-OTA-R12.1">
+
+    <!--
+      Public excerpt. Privileged permissions, companion-app visibility, provider authorities,
+      vendor Settings integration and externally callable entry points are omitted.
+      The related providers, push receiver and Settings alias are left out. Every remaining
+      component is declared non-exported, so this file does not describe the shipped app.
+    -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="34" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application
+        android:name="com.idm.fotaagent.enabler.ui.userinit.UiText"
+        android:localeConfig="@xml/tb371fc_locales"
+        android:label="@string/app_title"
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true"
+        android:theme="@android:style/Theme.DeviceDefault.DayNight">
+        <activity
+            android:name="com.idm.fotaagent.enabler.ui.userinit.DexModeActivity"
+            android:exported="false" />
+
+        <activity android:name="com.idm.fotaagent.enabler.ui.userinit.AdaptiveToneTile"
+            android:label="@string/zz_tb_adaptive_tone" android:enabled="false"
+            android:exported="false" android:excludeFromRecents="true">
+        </activity>
+
+        <activity android:name="com.idm.fotaagent.enabler.ui.userinit.LiftToWakeTile"
+            android:label="@string/zz_lift_to_wake" android:enabled="false"
+            android:exported="false" android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.NoDisplay">
+        </activity>
+
+
+        <activity
+            android:name="com.idm.fotaagent.enabler.ui.userinit.DirectProductRecoveryActivity"
+            android:exported="false" />
+
+        <activity
+            android:name="com.idm.fotaagent.enabler.ui.userinit.UserInitEntryActivity"
+            android:label="@string/app_title"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
+        </activity>
+
+        <activity
+            android:name="com.idm.fotaagent.enabler.ui.userinit.StylusPenSettingsActivity"
+            android:label="@string/stylus_title"
+            android:icon="@drawable/ic_settings_stylus_pen"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+        </activity>
+
+        <activity
+            android:name="com.idm.fotaagent.enabler.ui.userinit.BugReportActivity"
+            android:label="@string/bug_report_title"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode" />
+
+        <activity
+            android:name="com.idm.fotaagent.enabler.ui.userinit.ChatPhotoPreviewActivity"
+            android:exported="false"
+            android:allowEmbedded="false"
+            android:allowUntrustedActivityEmbedding="false"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
+            android:taskAffinity="com.wssyncmldm.private_photo_preview"
+            android:launchMode="standard"
+            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode" />
+
+        <activity android:name="com.idm.fotaagent.enabler.ui.userinit.LocalDiagnosticActivity"
+            android:exported="false" android:launchMode="singleTop" />
+        <service android:name="com.idm.fotaagent.enabler.ui.userinit.AutoLogService"
+            android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-enabled hourly device diagnostics with adaptive charging measurements and a stop action" />
+        </service>
+        <receiver android:name="com.idm.fotaagent.enabler.ui.userinit.AutoLogReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <service android:name="com.idm.fotaagent.enabler.ui.userinit.LocalDiagnosticService"
+            android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-initiated local diagnostics for at most 180 seconds" />
+        </service>
+
+        <service
+            android:name="com.idm.fotaagent.enabler.ui.userinit.OtaCheckJobService"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+
+        <receiver
+            android:name="com.idm.fotaagent.enabler.ui.userinit.OtaBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <activity
+            android:name="com.idm.fotaagent.enabler.ui.userinit.BluetoothReportImportActivity"
+            android:exported="false"
+            android:label="@string/bug_report_title"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
+        </activity>
+    </application>
+</manifest>

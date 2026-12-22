@@ -1,0 +1,23 @@
+{
+  "discord_bot_token": "",
+  "github_owner": "",
+  "github_repo": "",
+  "github_token": "",
+  "github_branch": "",
+  "firebase_project_id": "",
+  "firebase_service_account_json": "",
+  "api_bind_host": "",
+  "inbox_channel_id": 0,
+  "ticket_category_id": 0,
+  "closed_category_id": 0,
+  "codex_reply_guild_id": null,
+  "api_port": null,
+  "report_relay_guild_id": null,
+  "admin_user_ids": [],
+  "report_relay_enabled": false,
+  "report_relay_legacy_fcm_proof": false,
+  "firebase_ota_topics": {
+    "official": "",
+    "test": ""
+  }
+}

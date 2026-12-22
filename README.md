@@ -1,22 +1,16 @@
 [![Buy me a coffee](https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=%E2%98%95&slug=arkinu19&button_colour=5F7FFF&font_colour=ffffff&font_family=Lato&outline_colour=000000&coffee_colour=FFDD00)](https://www.buymeacoffee.com/arkinu19)
 
-**[한국어](README.md)** · [English](docs/README.en.md) · [日本語](docs/README.ja.md) · [简体中文](docs/README.zh-CN.md)  
-[繁體中文](docs/README.zh-TW.md) · [Tiếng Việt](docs/README.vi.md) · [Русский](docs/README.ru.md)
+![One UI 9.0 · Android 17 · Lenovo TB371FC](assets/banner.svg)
 
-![TB371FC용 One UI 9.0 · Android 17](assets/banner.svg)
+갤럭시 탭 S9+ (SM-X810)의 One UI 9.0을 Lenovo Xiaoxin Pad Pro 12.7 (2023, **TB371FC**)에 이식한 비공식 Android 17 ROM입니다. Lenovo와 Samsung의 공식 펌웨어가 아닙니다.
 
-# One UI 9.0 for Lenovo TB371FC
+**[최신 OTA 다운로드](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest)** · **[Windows용 Flash 다운로드](https://github.com/arkinu19/TB371FC-Flash/releases/latest)**
 
-**Lenovo Xiaoxin Pad Pro 12.7 (2023) · Android 17**
-
-갤럭시 탭 S9+ (SM-X810)의 One UI 9.0을 TB371FC로 이식한 비공식 ROM입니다. Lenovo·Samsung의 공식 펌웨어가 아닙니다.
+**[한국어](README.md)** · [English](docs/README.en.md) · [日本語](docs/README.ja.md) · [简体中文](docs/README.zh-CN.md) · [繁體中文](docs/README.zh-TW.md) · [Tiếng Việt](docs/README.vi.md) · [Русский](docs/README.ru.md)
 
 [설치와 복원](#설치와-복원) · [R12 주요 변경](#r12-주요-변경) · [문제 신고](#문제-신고)
 
-## 다운로드
-
-- **OTA:** [R12 · v32 · 빌드 078](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v32) · [최신 OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest)
-- **Windows 플래셔:** [Flash v1.5.1](https://github.com/arkinu19/TB371FC-Flash/releases/tag/v1.5.1) · [최신 Flash](https://github.com/arkinu19/TB371FC-Flash/releases/latest)
+현재 릴리스: [R12 · v32 · 빌드 078](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v32) · [Flash v1.5.1](https://github.com/arkinu19/TB371FC-Flash/releases/tag/v1.5.1)
 
 [Flash 사용 안내](https://github.com/arkinu19/TB371FC-Flash/blob/main/README.md) · [OTA 사용 안내](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/README.md) · [전체 변경 기록](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases)
 

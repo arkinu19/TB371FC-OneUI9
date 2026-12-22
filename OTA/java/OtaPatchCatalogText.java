@@ -1,0 +1,82 @@
+package com.idm.fotaagent.enabler.ui.userinit;
+
+import java.util.Locale;
+
+final class OtaPatchCatalogText {
+    private static final String[][] WORDS={
+        {"pv_title", "패치 검증", "Verify patches", "パッチの検証", "补丁验证", "修補驗證", "Kiểm tra bản vá", "Проверка патчей"},
+        {"pv_section", "진단", "Diagnostics", "診断", "诊断", "診斷", "Chẩn đoán", "Диагностика"},
+        {"pv_hint", "설치된 시스템 파일과 앱의 일치 여부 확인", "Compare installed files and apps", "システムファイルとアプリを照合", "检查系统文件和应用", "檢查系統檔案與應用程式", "Đối chiếu tệp hệ thống và ứng dụng", "Сравнение файлов системы и приложений"},
+        {"pv_busy", "다른 진단을 마친 뒤 다시 시도하세요.", "Finish the current diagnostic first.", "診断後に再試行してください。", "请先完成当前诊断。", "請先完成目前診斷。", "Hãy hoàn tất chẩn đoán trước.", "Сначала завершите диагностику."},
+        {"pv_running", "설치된 파일을 확인하고 있습니다…", "Checking installed files…", "確認中…", "正在检查文件…", "正在檢查檔案…", "Đang kiểm tra tệp…", "Проверка файлов…"},
+        {"r11_local", ReleaseInfo.LABEL+" · 기기 내 빌드 기준", ReleaseInfo.LABEL+" · Local build reference", ReleaseInfo.LABEL+" · 端末内の基準", ReleaseInfo.LABEL+" · 本地基准", ReleaseInfo.LABEL+" · 本機基準", ReleaseInfo.LABEL+" · Bản tham chiếu cục bộ", ReleaseInfo.LABEL+" · Локальный эталон"},
+        {"r11_invalid", ReleaseInfo.NAME+" 설치기 서명을 확인할 수 없습니다.", "Cannot verify the "+ReleaseInfo.NAME+" installer signature.", ReleaseInfo.NAME+"の署名を確認できません。", "无法验证 "+ReleaseInfo.NAME+" 安装程序签名。", "無法驗證 "+ReleaseInfo.NAME+" 安裝程式簽章。", "Không xác minh được chữ ký "+ReleaseInfo.NAME+".", "Подпись установщика "+ReleaseInfo.NAME+" не подтверждена."},
+        {"r11_pen", "펜 도우미 1.46", "Pen Companion 1.46", "ペンアシスタント 1.46", "手写笔助手 1.46", "手寫筆助手 1.46", "Trợ lý bút 1.46", "Помощник пера 1.46"},
+        {"r11_wake", "호출어 관리 1.24", "Wake word manager 1.24", "ウェイクワード管理 1.24", "唤醒词管理 1.24", "喚醒詞管理 1.24", "Quản lý từ đánh thức 1.24", "Голосовая активация 1.24"},
+        {"semwifi", "Wi-Fi 서비스", "Wi-Fi service", "Wi-Fiサービス", "Wi-Fi 服务", "Wi-Fi 服務", "Dịch vụ Wi-Fi", "Служба Wi-Fi"},
+
+        {"qa05_local","QA13c 로컬 기준 · 설치기 서명 확인","QA13c local reference · installer signature verified","QA13c のローカル基準・インストーラーの署名を確認済み","QA13c 本地基准 · 已验证安装程序签名","QA13c 本機基準 · 已驗證安裝程式簽章","Mốc đối chiếu cục bộ QA13c · Đã xác minh chữ ký trình cài đặt","Локальный эталон QA13c · Подпись установщика проверена"},
+        {"qa05_partial","QA13c 로컬 기준 · 설치기 검증 실패 또는 읽기 제한","QA13c local reference · installer verification failed or read access limited","QA13c のローカル基準・インストーラーの検証失敗または読み取り制限","QA13c 本地基准 · 安装程序验证失败或读取受限","QA13c 本機基準 · 安裝程式驗證失敗或讀取受限","Mốc đối chiếu cục bộ QA13c · Không xác minh được trình cài đặt hoặc bị hạn chế đọc","Локальный эталон QA13c · Ошибка проверки установщика или ограничен доступ"},
+        {"qa05_wake","호출어 관리 1.24 · 지원 커널 전용","Wake manager 1.24 · supported kernels only","ウェイクワード管理 1.24・対応カーネルのみ","唤醒词管理 1.24 · 仅限支持的内核","喚醒詞管理 1.24 · 僅限支援的核心","Quản lý từ đánh thức 1.24 · chỉ dành cho nhân được hỗ trợ","Голосовая активация 1.24 · только для совместимых ядер"},
+        {"qa05_pen","펜 도우미 1.20","Pen companion 1.20","ペンアシスタント 1.20","手写笔助手 1.20","觸控筆助理 1.20","Trợ lý bút 1.20","Помощник пера 1.20"},
+        {"kernel_ORIGINAL","OneUI9-Original","OneUI9-Original","OneUI9-Original","OneUI9-Original","OneUI9-Original","OneUI9-Original","OneUI9-Original"},
+        {"kernel_NONROOT","OneUI9-Optimized","OneUI9-Optimized","OneUI9-Optimized","OneUI9-Optimized","OneUI9-Optimized","OneUI9-Optimized","OneUI9-Optimized"},
+        {"kernel_KSU","OneUI9-KSU-Original","OneUI9-KSU-Original","OneUI9-KSU-Original","OneUI9-KSU-Original","OneUI9-KSU-Original","OneUI9-KSU-Original","OneUI9-KSU-Original"},
+        {"kernel_KSU_OPTIMIZED","OneUI9-KSU-Optimized","OneUI9-KSU-Optimized","OneUI9-KSU-Optimized","OneUI9-KSU-Optimized","OneUI9-KSU-Optimized","OneUI9-KSU-Optimized","OneUI9-KSU-Optimized"},
+        {"kernel_UNKNOWN","커널 종류 확인 불가","Kernel type unknown","カーネルの種類を確認できません","无法确定内核类型","無法確認核心類型","Không xác định được loại nhân","Тип ядра неизвестен"},
+        {"save","이 문의용 상태 기록 저장","Save status for this draft","この下書きに状態を保存","为此草稿保存状态","為此草稿儲存狀態","Lưu trạng thái cho bản nháp này","Сохранить состояние в черновик"},
+        {"intro","설치된 버전의 기준과 읽을 수 있는 파일을 비교합니다. 기기 파일이나 로그를 GitHub에 보내지 않습니다.","Checks readable files against the installed release. No device files or logs are sent to GitHub.","読み取り可能なファイルをインストール済みのバージョンの基準と比較します。端末のファイルやログは GitHub に送信しません。","将可读文件与已安装版本的基准比较。不会向 GitHub 发送设备文件或日志。","將可讀檔案與已安裝版本的基準比對。不會向 GitHub 傳送裝置檔案或記錄。","So sánh các tệp đọc được với mốc đối chiếu của phiên bản đã cài. Không gửi tệp hay nhật ký thiết bị lên GitHub.","Доступные файлы сравниваются с эталоном установленной версии. Файлы и журналы устройства не отправляются на GitHub."},
+        {"limit","앱에서 읽을 수 있는 파일만 확인합니다. 서비스 실행이나 실제 동작을 보증하지 않습니다.","Checks only files visible to the app. It does not verify running services or functionality.","アプリで読み取れるファイルのみ確認します。サービスの実行や動作は検証していません。","仅检查应用可读取的文件，不验证服务运行或实际功能。","僅檢查應用程式可讀取的檔案，不驗證服務執行或實際功能。","Chỉ kiểm tra tệp ứng dụng đọc được, không xác minh dịch vụ đang chạy hay chức năng.","Проверяются только доступные приложению файлы, а не работа служб или функций."},
+        {"official_online","GitHub 공식 기준","Official GitHub reference","GitHub の公式基準","GitHub 官方基准","GitHub 官方基準","Chuẩn chính thức từ GitHub","Официальный эталон GitHub"},
+        {"verified_cache","이전에 확인한 공식 기준","Previously verified official reference","以前に確認した公式基準","之前验证的官方基准","先前驗證的官方基準","Chuẩn chính thức đã xác minh trước đó","Ранее проверенный официальный эталон"},
+        {"version_unknown","설치된 OTA 버전 확인 불가","Installed OTA version unknown","適用済み OTA バージョンを確認できません","无法确认已安装的 OTA 版本","無法確認已安裝的 OTA 版本","Không xác định được phiên bản OTA đã cài","Не удалось определить установленную версию OTA"},
+        {"no_baseline","비교 기준 없음","No reference for comparison","比較基準がありません","没有可用的比对基准","沒有可用的比對基準","Không có chuẩn để so sánh","Нет эталона для сравнения"},
+        {"from_r82","공식 비교 기준은 R8.2부터 제공합니다.","Official references start with R8.2.","公式基準は R8.2 以降で提供します。","从 R8.2 起提供官方比对基准。","自 R8.2 起提供官方比對基準。","Có chuẩn chính thức từ R8.2.","Официальные эталоны доступны начиная с R8.2."},
+        {"network_unavailable","GitHub 연결 실패 · 저장된 기준 없음","GitHub unavailable; no verified cache","GitHub に接続できず、確認済み基準もありません","无法连接 GitHub，且无已验证缓存","無法連線至 GitHub，且無已驗證快取","Không kết nối được GitHub và không có bản chuẩn đã lưu","GitHub недоступен; проверенного эталона в кэше нет"},
+        {"baseline_rejected","공식 기준 파일을 확인하지 못했습니다.","Could not verify the official reference.","公式基準を検証できませんでした。","无法验证官方基准。","無法驗證官方基準。","Không xác minh được chuẩn chính thức.","Не удалось проверить официальный эталон."},
+        {"device_unsupported","이 기기는 비교 대상이 아닙니다.","This device is not supported for comparison.","この端末は比較対象外です。","此设备不在比对范围内。","此裝置不在比對範圍內。","Không hỗ trợ so sánh trên thiết bị này.","Это устройство не поддерживается для сравнения."},
+        {"installation_changed","설치 상태가 바뀌었습니다. 다시 확인해 주세요.","The install state changed. Check again.","適用状況が変わりました。もう一度確認してください。","安装状态已变化，请重新检查。","安裝狀態已變更，請重新檢查。","Trạng thái cài đặt đã thay đổi. Hãy kiểm tra lại.","Состояние установки изменилось. Проверьте ещё раз."},
+        {"match","일치","Match","一致","一致","相符","Khớp","Совпадает"},
+        {"diff","불일치","Different","不一致","不一致","不相符","Không khớp","Отличается"},
+        {"missing","파일 없음","File missing","ファイルなし","文件缺失","檔案不存在","Thiếu tệp","Файл отсутствует"},
+        {"access_denied","읽기 권한 없음","Read access denied","読み取り権限なし","无读取权限","沒有讀取權限","Không có quyền đọc","Нет доступа на чтение"},
+        {"read_limit","확인 한도 초과","Read limit reached","確認上限に到達","已达检查上限","已達檢查上限","Đã đến giới hạn kiểm tra","Достигнут предел проверки"},
+        {"read_failed","확인 불가","Could not check","確認できません","无法检查","無法檢查","Không thể kiểm tra","Не удалось проверить"},
+        {"changed","확인 중 파일 변경","Changed during check","確認中に変更","检查时发生更改","檢查期間已變更","Tệp thay đổi khi kiểm tra","Файл изменился во время проверки"},
+        {"signer_diff","앱 서명 확인 실패","App signature could not be verified","アプリの署名を確認できません","无法验证应用签名","無法驗證應用程式簽章","Không xác minh được chữ ký ứng dụng","Не удалось проверить подпись приложения"},
+        {"package_update","업데이트 앱","Updated app copy","更新アプリ","更新后的应用","已更新的應用程式","Bản ứng dụng đã cập nhật","Обновлённая копия приложения"},
+        {"system_path","시스템 파일","System file","システムファイル","系统文件","系統檔案","Tệp hệ thống","Системный файл"},
+        {"ota_active_apk","실행 중인 OTA 앱","Active OTA app","動作中の OTA アプリ","正在使用的 OTA 应用","目前使用的 OTA 應用程式","Ứng dụng OTA đang dùng","Активное приложение OTA"},
+        {"ota_system_apk","시스템 OTA 앱","System OTA app","システムの OTA アプリ","系统内置 OTA 应用","系統內建 OTA 應用程式","Ứng dụng OTA hệ thống","Системное приложение OTA"},
+        {"audio_bridge","블루투스 오디오 브리지","Bluetooth audio bridge","Bluetooth オーディオブリッジ","蓝牙音频桥","藍牙音訊橋接","Cầu nối âm thanh Bluetooth","Аудиомост Bluetooth"},
+        {"touch_service","터치·회전 도구","Touch and rotation helper","タッチと回転の補助機能","触控与旋转工具","觸控與旋轉工具","Công cụ cảm ứng và xoay","Компонент касаний и поворота"},
+        {"ota_apply","OTA 설치기","OTA installer","OTA インストーラー","OTA 安装程序","OTA 安裝程式","Trình cài đặt OTA","Установщик OTA"},
+        {"framework","시스템 프레임워크","System framework","システムフレームワーク","系统框架","系統框架","Khung hệ thống","Системный фреймворк"},
+        {"system_services","시스템 서비스 파일","System service file","システムサービスファイル","系统服务文件","系統服務檔案","Tệp dịch vụ hệ thống","Файл системных служб"},
+        {"samsung_audio_policy","삼성 오디오 정책","Samsung audio policy","Samsung オーディオポリシー","三星音频策略","三星音訊原則","Chính sách âm thanh Samsung","Аудиополитика Samsung"},
+        {"base_audio_policy","기본 오디오 정책","Base audio policy","基本オーディオポリシー","基础音频策略","基本音訊原則","Chính sách âm thanh cơ bản","Основная аудиополитика"},
+        {"device_hal_manifest","하드웨어 서비스 선언","Hardware service declarations","ハードウェアサービス宣言","硬件服务声明","硬體服務宣告","Khai báo dịch vụ phần cứng","Декларации аппаратных служб"},
+        {"keylayout","기본 입력 매핑","Default input mapping","標準の入力割り当て","默认输入映射","預設輸入對應","Ánh xạ đầu vào mặc định","Стандартные настройки ввода"},
+        {"paired_keylayout","전용 입력 매핑","Accessory input mapping","アクセサリーの入力割り当て","配件输入映射","配件輸入對應","Ánh xạ đầu vào phụ kiện","Настройки ввода аксессуаров"},
+        {"paired_input_config","전용 입력 설정","Accessory input configuration","アクセサリーの入力設定","配件输入配置","配件輸入設定","Cấu hình đầu vào phụ kiện","Конфигурация ввода аксессуаров"},
+        {"wireless_display","무선 화면 공유 모듈","Wireless display module","ワイヤレスディスプレイモジュール","无线投屏模块","無線投影模組","Mô-đun màn hình không dây","Модуль беспроводного экрана"},
+        {"audio_mixer","오디오 믹서 설정","Audio mixer configuration","オーディオミキサー設定","音频混音配置","音訊混音設定","Cấu hình bộ trộn âm thanh","Конфигурация аудиомикшера"},
+        {"vulkan_manager","Vulkan 관리 모듈","Vulkan manager module","Vulkan 管理モジュール","Vulkan 管理模块","Vulkan 管理模組","Mô-đun quản lý Vulkan","Модуль управления Vulkan"},
+        {"game_driver","게임 그래픽 드라이버","Game graphics driver","ゲーム用グラフィックドライバー","游戏图形驱动","遊戲圖形驅動程式","Trình điều khiển đồ họa trò chơi","Игровой графический драйвер"},
+        {"zram_script","zRAM·USB 초기화 스크립트","zRAM & USB init script","zRAM・USB 初期化スクリプト","zRAM 与 USB 初始化脚本","zRAM 與 USB 初始化指令碼","Tập lệnh khởi tạo zRAM & USB","Скрипт инициализации zRAM и USB"},
+        {"dolby_effects_32","벤더 오디오 효과(32비트)","Vendor audio effects (32-bit)","ベンダーオーディオエフェクト (32-bit)","厂商音频音效 (32位)","廠商音訊效果 (32位元)","Hiệu ứng âm thanh nhà cung cấp (32-bit)","Аудиоэффекты вендора (32-бит)"},
+        {"dolby_effects_64","벤더 오디오 효과(64비트)","Vendor audio effects (64-bit)","ベンダーオーディオエフェクト (64-bit)","厂商音频音效 (64位)","廠商音訊效果 (64位元)","Hiệu ứng âm thanh nhà cung cấp (64-bit)","Аудиоэффекты вендора (64-бит)"},
+        {"legacy_effects_64","시스템 오디오 효과","System audio effects","システムオーディオエフェクト","系统音频音效","系統音訊效果","Hiệu ứng âm thanh hệ thống","Системные аудиоэффекты"},
+        {"audio_effects_common","공통 오디오 효과 설정","Common audio effects config","共通オーディオエフェクト設定","通用音频音效配置","通用音訊效果設定","Cấu hình hiệu ứng âm thanh chung","Общая конфигурация аудиоэффектов"},
+        {"corefx_64","Dolby 오디오 코어","Dolby audio core","Dolby オーディオコア","Dolby 音频核心","Dolby 音訊核心","Lõi âm thanh Dolby","Аудиоядро Dolby"},
+        {"rotation_bridge","스피커 회전·Dolby 브리지","Speaker rotation & Dolby bridge","スピーカー回転・Dolby ブリッジ","扬声器旋转与 Dolby 桥接","揚聲器旋轉與 Dolby 橋接","Cầu nối xoay loa & Dolby","Мост вращения динамиков и Dolby"},
+        {"ssrm","삼성 리소스 관리 서비스","Samsung resource management","Samsung リソース管理","三星资源管理","三星資源管理","Quản lý tài nguyên Samsung","Управление ресурсами Samsung"},
+        {"bixby_menu","빅스비 설정 메뉴","Bixby settings menu","Bixby 設定メニュー","Bixby 设置菜单","Bixby 設定選單","Menu cài đặt Bixby","Меню настроек Bixby"},
+        {"tether_permissions","테더링 권한","Tethering permissions","テザリング権限","网络共享权限","網路共用權限","Quyền chia sẻ mạng","Разрешения модема"}
+    };
+    static String get(Locale l,String key){
+        int column = QaLocale.column(l);
+        for(String[] row:WORDS)if(row[0].equals(key))return row[column<row.length?column:2];
+        return "";
+    }
+}

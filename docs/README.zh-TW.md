@@ -16,9 +16,24 @@
 | 目前狀態 | 建議做法 |
 | --- | --- |
 | 從原廠 ZUI 首次安裝，或全新安裝 | 在 Windows 版 TB371FC Flash 中選擇 [R10 EDL 完整安裝](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r10)。安裝套件內建原廠最佳化核心 **OneUI9-Optimized**。完整安裝會清除內部儲存空間的資料。OTA 無法用於首次安裝。 |
-| 正在使用此 ROM 的 R7 或更新版本 | 在平板上開啟**設定 → 軟體更新**，從官方儲存庫安裝[R10 累積 OTA · v27](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v27)，無須依序安裝中間版本。 |
-| 正在使用 R5 或 R6 | 先套用符合目前安裝版本的 R7 修補程式，再使用 OTA。**R5 → R7 差異修補程式僅適用於 R5 EDL Relock**。 如果 GitHub 上沒有該修補程式，請準備相符的本機 ZIP 檔。 |
+| 正在使用此 ROM | 請查看下方的「**R13 更新方法與 EDL 說明**」。 |
 | 還原 Lenovo 原廠系統 | 選擇 [ZUI 16.0.474 完整還原](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/zui-edl-16.0.474)。裝置內部資料將被清除。 |
+
+## R13 更新方法與 EDL 說明
+
+[R13 OTA v36](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v36) · [完整更新說明](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/release-notes/R13/zh-TW.md)
+
+- **R12.2 不需要使用電腦。** 請在 軟體更新 → 檢查更新 中直接安裝。
+- **R12.1 及更早版本，請在電腦上依下列步驟操作。** 不會寫入使用者資料區域。
+  1. 在 Windows 電腦上執行最新版 [Flash](https://github.com/arkinu19/TB371FC-Flash/releases/latest)。
+  2. 根據最後一次安裝的 EDL 選擇對應項目。
+     - R9.3、R10、R10 Flash、R11.1、R11.3、R12、R12.2：EDL 刷機更新中的 [R13 EDL 更新](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r13)，目前的核心會保留。
+     - R4.3、R5、R7：[R13 強制更新](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-force-r13-k64)，需要 Flash 2.0.1 或更新版本。核心將替換為非 Root v7（#64），並解除 Root。
+  3. 開機後，在軟體更新中選擇**重新下載最新版本**，安裝一次 R13 OTA。圖片庫重製、充電限制和敲擊喚醒需要此步驟。
+  4. 重新啟動後，等出現準備完成通知再重新啟動一次，然後查看 裝置設定 → 修補驗證。
+- **如需全新安裝，** 請使用 [R13 完整安裝](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r13-full)，所有資料都會被清除。
+- **請先備份重要資料。** EDL 安裝套件已通過電腦端檢查，但尚未在實機上測試安裝。
+- **安裝 R13 EDL 後，無法透過應用程式返回 R12.2 或更早版本。** 如果是透過應用程式安裝的 R13，則可以返回。
 
 ## R9.3 與先前的更新
 

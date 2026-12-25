@@ -16,9 +16,24 @@
 | Trạng thái hiện tại | Cách thực hiện đề xuất |
 | --- | --- |
 | Cài lần đầu từ ZUI gốc hoặc cài mới | Chọn [Cài đặt đầy đủ R10 qua EDL](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r10) trong TB371FC Flash cho Windows. Gói này đi kèm nhân gốc đã tối ưu **OneUI9-Optimized**. Cài đặt đầy đủ sẽ xóa dữ liệu trong bộ nhớ trong. OTA chỉ dùng để cập nhật ROM đã cài. |
-| Đang dùng ROM này từ R7 trở lên | Trên máy tính bảng, mở **Cài đặt → Cập nhật phần mềm** và cài [gói OTA tích lũy R10 · v27](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v27) từ kho phát hành chính thức. Bạn có thể cài trực tiếp mà không cần qua từng phiên bản trung gian. |
-| Đang dùng R5 hoặc R6 | Áp dụng bản vá R7 phù hợp với bản đang cài rồi mới cập nhật qua OTA. **Bản cập nhật delta từ R5 lên R7 chỉ dành cho R5 EDL Relock**. Nếu GitHub không có bản vá đó, hãy dùng tệp ZIP tương ứng trên máy tính. |
+| Đang dùng ROM này | Xem mục **Cách cập nhật lên R13 và hướng dẫn EDL** bên dưới. |
 | Khôi phục hệ điều hành gốc của Lenovo | Chọn [Khôi phục đầy đủ ZUI 16.0.474](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/zui-edl-16.0.474). Thao tác này sẽ xóa dữ liệu trong bộ nhớ trong. |
+
+## Cách cập nhật lên R13 và hướng dẫn EDL
+
+[R13 OTA v36](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v36) · [Ghi chú phát hành đầy đủ](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/release-notes/R13/vi.md)
+
+- **Từ R12.2 không cần PC.** Hãy cài trực tiếp trong Cập nhật phần mềm → Kiểm tra cập nhật.
+- **Từ R12.1 trở xuống, hãy dùng PC và làm theo các bước sau.** Vùng dữ liệu người dùng không bị ghi.
+  1. Chạy [Flash](https://github.com/arkinu19/TB371FC-Flash/releases/latest) bản mới nhất trên PC Windows.
+  2. Chọn mục phù hợp với EDL đã cài gần nhất.
+     - R9.3, R10, R10 Flash, R11.1, R11.3, R12, R12.2: [cập nhật EDL R13](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r13) trong mục Cập nhật qua EDL. Kernel hiện tại được giữ nguyên.
+     - R4.3, R5, R7: [ép cập nhật R13](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-force-r13-k64). Cần Flash 2.0.1 trở lên. Kernel được thay bằng v7 không root (#64) và root bị gỡ.
+  3. Sau khi máy khởi động, mở Cập nhật phần mềm, chọn **tải lại phiên bản mới nhất** và cài R13 OTA một lần. Tính năng Remaster của Thư viện, giới hạn sạc và gõ để bật màn hình cần bước này.
+  4. Sau khi khởi động lại, chờ thông báo đã sẵn sàng, khởi động lại thêm một lần rồi xem Cài đặt thiết bị → Kiểm tra bản vá.
+- **Nếu muốn cài mới hoàn toàn,** hãy dùng [bản cài đầy đủ R13](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r13-full). Toàn bộ dữ liệu sẽ bị xóa.
+- **Hãy sao lưu dữ liệu quan trọng trước.** Các gói EDL đã qua kiểm tra trên PC nhưng chưa được cài thử trên máy thật.
+- **Sau khi cài R13 EDL, không thể dùng ứng dụng để quay lại R12.2 hoặc cũ hơn.** Nếu cài R13 bằng ứng dụng thì vẫn quay lại được.
 
 ## R9.3 và các bản cập nhật trước đó
 

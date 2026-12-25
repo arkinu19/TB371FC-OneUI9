@@ -16,9 +16,24 @@
 | 当前状态 | 推荐方法 |
 | --- | --- |
 | 从原厂 ZUI 首次安装，或全新安装 | 在 Windows 版 TB371FC Flash 中选择 [R10 EDL 完整安装](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r10)。安装包内置原厂优化内核 **OneUI9-Optimized**。完整安装会清除内部存储中的数据。OTA 无法用于首次安装。 |
-| 正在使用此 ROM 的 R7 或更高版本 | 在平板上打开**设置 → 软件更新**，从官方仓库安装[R10 累积 OTA · v27](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v27)，无需依次安装中间版本。 |
-| 正在使用 R5 或 R6 | 先应用与当前安装版本匹配的 R7 补丁，再使用 OTA。**R5 → R7 增量补丁仅适用于 R5 EDL Relock**。 如果 GitHub 上没有该补丁，请准备匹配的本地 ZIP 文件。 |
+| 正在使用此 ROM | 请查看下方的“**R13 更新方法与 EDL 说明**”。 |
 | 恢复联想原厂系统 | 选择 [ZUI 16.0.474 完整恢复](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/zui-edl-16.0.474)。设备内部数据将被清除。 |
+
+## R13 更新方法与 EDL 说明
+
+[R13 OTA v36](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v36) · [完整更新说明](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/release-notes/R13/zh-CN.md)
+
+- **R12.2 无需使用电脑。** 请在 软件更新 → 检查更新 中直接安装。
+- **R12.1 及更早版本，请在电脑上按以下步骤操作。** 不会写入用户数据区域。
+  1. 在 Windows 电脑上运行最新版 [Flash](https://github.com/arkinu19/TB371FC-Flash/releases/latest)。
+  2. 根据最后一次安装的 EDL 选择对应项目。
+     - R9.3、R10、R10 Flash、R11.1、R11.3、R12、R12.2：EDL 刷机更新中的 [R13 EDL 更新](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r13)，当前内核会保留。
+     - R4.3、R5、R7：[R13 强制更新](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-force-r13-k64)，需要 Flash 2.0.1 或更高版本。内核将替换为非 Root v7（#64），并解除 Root。
+  3. 开机后，在软件更新中选择**重新下载最新版本**，安装一次 R13 OTA。图库重制、充电限制和敲击唤醒需要此步骤。
+  4. 重启后，等出现准备完成通知再重启一次，然后查看 设备设置 → 补丁验证。
+- **如需全新安装，** 请使用 [R13 完整安装](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r13-full)，所有数据都会被清除。
+- **请先备份重要数据。** EDL 安装包已通过电脑端检查，但尚未在真机上测试安装。
+- **安装 R13 EDL 后，无法通过应用返回 R12.2 或更早版本。** 如果是通过应用安装的 R13，则可以返回。
 
 ## R9.3 及更早的更新
 

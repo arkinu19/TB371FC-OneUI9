@@ -16,9 +16,24 @@ This unofficial Android 17 ROM brings One UI 9.0 from the Galaxy Tab S9+ (SM-X81
 | Current setup | Recommended action |
 | --- | --- |
 | Stock ZUI or a fresh installation | Select [R10 EDL Full Install](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r10) in TB371FC Flash for Windows. It includes the optimized stock kernel **OneUI9-Optimized**. A full installation erases internal storage. OTA updates require an existing installation. |
-| R7 or later of this ROM | Open **Settings → Software update** on the tablet and install the [R10 cumulative OTA · v27](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v27) from the official channel. You can skip intermediate releases. |
-| R5 or R6 | Apply the R7 patch for your installed build before using OTA. **The R5 → R7 delta requires R5 EDL Relock.** If the patch is unavailable on GitHub, supply the matching local ZIP. |
+| Already using this ROM | See **How to update to R13, and EDL guide** below. |
 | Returning to Lenovo’s original OS | Choose [ZUI 16.0.474 stock restore](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/zui-edl-16.0.474). This erases internal storage. |
+
+## How to update to R13, and EDL guide
+
+[R13 OTA v36](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v36) · [Full patch notes](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/release-notes/R13/en.md)
+
+- **On R12.2 you do not need a PC.** Install it from Software update → Check for updates.
+- **On R12.1 or older, use a PC and follow these steps.** The user data area is not written.
+  1. Run the latest [Flash](https://github.com/arkinu19/TB371FC-Flash/releases/latest) on a Windows PC.
+  2. Choose the item that matches the last EDL you installed.
+     - R9.3, R10, R10 Flash, R11.1, R11.3, R12, R12.2: [R13 EDL update](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r13) under EDL updates. Your current kernel is kept.
+     - R4.3, R5, R7: [R13 force update](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-force-r13-k64). Needs Flash 2.0.1 or later. The kernel is replaced with Nonroot v7 (#64) and root is removed.
+  3. After the tablet starts, open Software update, choose to **download the latest version again** and install the R13 OTA once. Gallery Remaster, the charge limit and knock-on need this step.
+  4. After the restart, wait for the ready notification, restart once more and check Device settings → Verify patches.
+- **For a clean installation,** use the [R13 full installation](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r13-full). It erases all data.
+- **Back up important data first.** The EDL packages passed the PC checks but have not been installed on a real tablet yet.
+- **After installing R13 EDL, the app cannot go back to R12.2 or older.** If you installed R13 from the app, you can still go back.
 
 ## R9.3 and earlier updates
 

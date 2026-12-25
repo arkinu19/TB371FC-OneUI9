@@ -16,50 +16,39 @@
 ## 설치와 복원
 
 - **처음 설치**: [Windows Flash](https://github.com/arkinu19/TB371FC-Flash/releases/latest)로 [R10 EDL 전체 설치](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r10). OTA는 첫 설치용이 아닙니다.
-- **이미 One UI 사용 중**: **설정 → 소프트웨어 업데이트**에서 호환 업데이트를 확인하세요. [최신 OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest)
+- **이미 One UI 사용 중**: R12.2는 **설정 → 소프트웨어 업데이트**에서 바로 업데이트하고, R12.1 이하는 아래 **R13 업데이트 방법과 EDL 안내**를 확인하세요. [최신 OTA](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/latest)
 - **순정 ZUI로 복원**: [ZUI 16.0.474 전체 복원](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/zui-edl-16.0.474). 내부 데이터가 삭제됩니다.
 
 <details>
-<summary><strong>설치 전 확인: 버전별 경로와 EDL 호환 조건</strong></summary>
+<summary><strong>처음 설치와 순정 복원 자세히 보기</strong></summary>
 
 ### 순정 ZUI에서 처음 설치하거나 새로 설치
 
 Windows용 TB371FC Flash에서 [R10 EDL 전체 설치](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r10)를 선택하세요. 순정 최적화 커널 **OneUI9-Optimized**가 포함됩니다. 내부 데이터가 삭제되며, OTA ZIP은 첫 설치용이 아닙니다.
 
-### R5 또는 R6 사용 중
-
-현재 설치본에 맞는 R7 패치부터 적용하세요. **R5 → R7 델타는 R5 EDL Relock 전용**입니다. GitHub에 해당 패치가 없으면 현재 설치본과 일치하는 로컬 ZIP이 필요합니다.
-
-### R7 이상이며 R10보다 낮은 버전 사용 중
-
-**설정 → 소프트웨어 업데이트**에서 공식 저장소의 [R10 누적 OTA · v27](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v27)를 선택하세요. R10까지의 중간 버전을 각각 설치할 필요는 없습니다. 그 이후에는 기기에 표시되는 호환 업데이트를 확인하세요.
-
-### R11.3 → R12 일반 업데이트
-
-**설정 → 소프트웨어 업데이트**에서 [R12 OTA · v32](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v32)를 설치하세요. 현재 커널을 유지합니다.
-
-### R11.3 업데이트 후 커널 문제로 OTA 불가
-
-기기의 **마지막 EDL 설치 기반**이 지원되는지 확인한 뒤 Windows Flash의 **업데이트 EDL 플래싱**에서 [R12 EDL Delta · 빌드 078](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r12)를 선택하세요. 전체 재설치가 아니며, 이 패키지 자체는 현재 커널을 유지합니다.
-
 ### Lenovo 순정 OS로 복원
 
 [ZUI 16.0.474 전체 복원](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/zui-edl-16.0.474)을 선택하세요. 내부 데이터가 삭제됩니다.
 
-> [!IMPORTANT]
-> R12 EDL Delta의 지원 기준은 마지막 EDL 설치 기반입니다: **R10 정식, R10 Flash, R11.1, R11.3 일반, R11.3 WQDB**.
->
-> 이미 R12 EDL을 적용한 기기에 다시 덮어쓰지 마세요. R12 EDL 릴리스 안내에 사용된 Flash는 [v1.4.2](https://github.com/arkinu19/TB371FC-Flash/releases/tag/v1.4.2)이며, 위 다운로드에 표시된 최신 플래셔 버전과는 구분됩니다. GitHub의 **Source code** 압축 파일은 설치용이 아닙니다.
+GitHub의 **Source code** 압축 파일은 설치용이 아닙니다.
 
 </details>
 
-## R12 주요 변경
+## R13 업데이트 방법과 EDL 안내
 
-**R12 · v32 · 빌드 078** · [전체 패치노트](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v32)
+[R13 OTA v36](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v36) · [전체 패치노트](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/release-notes/R13/ko.md)
 
-- **화면:** 들어서 화면 켜기, 지원 RGB 센서 자동 색상 조정, 최대 144Hz 가변 옵션.
-- **입력:** 포고 키보드 분리 후 화면 키보드 표시 수정, 펜 도우미 1.46 접근성 안내.
-- **설정과 진단:** 압축 메모리 옵션, 커널·부팅 기반 표기, 업데이트 파일 재검증, 버그 리포트 개선.
+- **R12.2에서는 PC가 필요 없습니다.** 소프트웨어 업데이트 → 업데이트 확인으로 바로 설치하세요.
+- **R12.1 이하에서는 PC에서 아래 순서로 진행하세요.** 사용자 데이터 영역에는 쓰지 않습니다.
+  1. Windows PC에서 [Flash](https://github.com/arkinu19/TB371FC-Flash/releases/latest) 최신 버전을 실행합니다.
+  2. 마지막으로 설치한 EDL에 맞는 항목을 선택합니다.
+     - R9.3, R10, R10 Flash, R11.1, R11.3, R12, R12.2: 업데이트 EDL 플래싱의 [R13 업데이트 EDL](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r13). 현재 커널이 유지됩니다.
+     - R4.3, R5, R7: [R13 강제 업데이트](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-force-r13-k64). Flash 2.0.1 이상이 필요합니다. 커널이 비루팅 v7(#64)로 바뀌며 루팅이 해제됩니다.
+  3. 부팅한 뒤 소프트웨어 업데이트 → **최신 버전 다시 다운로드**로 R13 OTA를 한 번 설치합니다. 갤러리 리마스터, 충전 제한, 노크온에 필요합니다.
+  4. 재시작한 뒤 준비 완료 알림이 나타나면 한 번 더 재부팅하고, 기기 설정 → 패치 검증을 확인합니다.
+- **처음부터 새로 설치하려면** [R13 전체 설치](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r13-full)를 사용하세요. 모든 데이터가 삭제됩니다.
+- **중요한 자료는 먼저 백업하세요.** EDL 패키지는 PC 검사를 통과했지만 실제 기기 설치는 아직 시험하지 않았습니다.
+- **R13 EDL을 설치하면 앱에서 R12.2 이하로 되돌릴 수 없습니다.** 앱으로 R13을 설치한 경우에는 되돌릴 수 있습니다.
 
 ## 문제 신고
 
@@ -86,7 +75,7 @@ Windows용 TB371FC Flash에서 [R10 EDL 전체 설치](https://github.com/arkinu
 - **[R8](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v20)–[R8.1](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v21)** · 7개 언어 지원, Smart View 재페어링, DeX HDMI 오디오와 가로 화면 서클 투 서치 터치 위치 수정
 - **[R8.2](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v22)** · [패치 상태 비교](https://github.com/arkinu19/TB371FC-OneUI9-OTA/tree/main/patch-catalogs)와 최대 3분간 기기 진단 기록 지원
 
-[Flash v1.5.1 릴리스](https://github.com/arkinu19/TB371FC-Flash/releases/tag/v1.5.1) · [플래셔 소스 코드](https://github.com/arkinu19/TB371FC-Flash) · [펌웨어 목록 등록 방법](flasher/README.md)
+[Flash 최신 릴리스](https://github.com/arkinu19/TB371FC-Flash/releases/latest) · [플래셔 소스 코드](https://github.com/arkinu19/TB371FC-Flash) · [펌웨어 목록 등록 방법](flasher/README.md)
 
 이 ROM은 갤럭시 탭 S9+ (SM-X810)의 One UI를 Lenovo Xiaoxin Pad Pro 12.7 (2023)에 이식한 것으로, Lenovo나 Samsung 공식 펌웨어가 아닙니다.
 

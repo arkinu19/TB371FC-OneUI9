@@ -16,9 +16,24 @@
 | 現在の状態 | 推奨手順 |
 | --- | --- |
 | 純正 ZUI から初めてインストールする、またはクリーンインストールする | Windows 版 TB371FC Flash で [R10 EDL フルインストール](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r10)を選択してください。純正カーネルを最適化した **OneUI9-Optimized** が含まれています。フルインストールすると内部ストレージのデータが消去されます。OTA は初回インストールには使用できません。 |
-| この ROM の R7 以降を使用中 | タブレットの**設定 → ソフトウェア更新**を開き、公式リポジトリから[R10 の累積 OTA · v27](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v27) をインストールしてください。途中のバージョンを順にインストールする必要はありません。 |
-| R5 または R6 を使用中 | 現在のインストールに対応する R7 パッチを適用してから OTA を使用してください。**R5 → R7 デルタは R5 EDL Relock 専用**です。 GitHub に該当のパッチがない場合は、対応する ZIP を手元に用意してください。 |
+| この ROM を使用中 | 下の「**R13への更新方法とEDLの案内**」をご覧ください。 |
 | Lenovo 純正 OS に戻す | [ZUI 16.0.474 の完全復元](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/zui-edl-16.0.474)を選択してください。内部データが消去されます。 |
+
+## R13への更新方法とEDLの案内
+
+[R13 OTA v36](https://github.com/arkinu19/TB371FC-OneUI9-OTA/releases/tag/v36) · [パッチノート全文](https://github.com/arkinu19/TB371FC-OneUI9-OTA/blob/main/release-notes/R13/ja.md)
+
+- **R12.2ではPCは不要です。** ソフトウェア更新 → 更新を確認 からそのままインストールしてください。
+- **R12.1以前では、PCで次の手順を行ってください。** ユーザーデータ領域には書き込みません。
+  1. Windows PCで最新の[Flash](https://github.com/arkinu19/TB371FC-Flash/releases/latest)を実行します。
+  2. 最後に導入したEDLに合う項目を選びます。
+     - R9.3、R10、R10 Flash、R11.1、R11.3、R12、R12.2：EDL 更新の[R13 EDL更新](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r13)。現在のカーネルは維持されます。
+     - R4.3、R5、R7：[R13 強制更新](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-force-r13-k64)。Flash 2.0.1以降が必要です。カーネルは非ルート v7（#64）に置き換わり、rootは解除されます。
+  3. 起動後、ソフトウェア更新で**最新版を再ダウンロード**し、R13 OTAを一度インストールします。ギャラリーのリマスター、充電制限、ノックオンに必要です。
+  4. 再起動後、準備完了の通知が表示されたらもう一度再起動し、端末設定 → パッチの検証 を確認します。
+- **最初から入れ直す場合は、**[R13 フルインストール](https://github.com/arkinu19/TB371FC-OneUI9/releases/tag/oneui9-edl-r13-full)を使用してください。すべてのデータが消去されます。
+- **大切なデータは先にバックアップしてください。** EDLパッケージはPCでの検査に合格していますが、実機への導入はまだ試験していません。
+- **R13 EDLを導入すると、アプリからR12.2以前には戻せません。** アプリでR13をインストールした場合は戻せます。
 
 ## R9.3 と以前のアップデート
 

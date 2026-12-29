@@ -6,6 +6,8 @@
 |---|---|---|
 | 초기 커널 Original–V3.2 | 보호 범위를 제외한 보존 8 diff/12 소스 경로; 17 근거 ID, 실제 코드 블록 30 | [초기 커널 실제 코드](../kernel-code/K-EARLY-VERIFIED-CODE.md) |
 | 후기 커널 V4–V6 | 33 근거 ID 중 실제 코드 29, 미인용/부재 4; 블록 38 | [V4–V6 실제 코드](../kernel-patches/K4-K6-CODE-SNIPPETS.md) |
+| V10 커널 (R14.2) | 디스플레이·터치·부스트 diff 6파일과 ksmbd 4.19 포트 diff 11파일 중 선택 hunk | [V10 실제 코드](../kernel-code/K-V10-VERIFIED-CODE.md) |
+| R14.2 OTA 앱 143 | 공개 Java 143개·`res/` 18개·매니페스트 발췌. 47개 Java와 매니페스트에서 운영 값 제거 | [R14.2 릴리스](../rom/R14.2.md) · [OTA 공개 소스](../../OTA/README.md) |
 | 초기 ROM→R9.3 | 26 근거 ID 중 실제 코드 17, 부재 또는 미인용 9; 블록 22 | [초기 ROM 실제 코드](ER-VERIFIED-CODE.md) |
 | 후기 ROM·OTA 및 앞선 앱 후보 | 20 근거 ID 중 15, 5 미인용; 블록 19 | [후기 ROM·OTA 실제 코드](LP-VERIFIED-CODE.md) |
 | 입력·펜 | 44 기능/시험 ID 중 38개 기능 본문에 코드, 6개 미인용. 기존 코드 부록은 24개와 당시 확인 원본·근거 40경로(고유 바이트 37종)만 다룬다. | [입력·펜 실제 코드](I-VERIFIED-CODE.md) |

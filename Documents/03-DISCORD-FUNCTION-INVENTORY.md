@@ -6,7 +6,7 @@
 
 이 문서의 단계별 설명을 먼저 읽고, 기능 원장의 항목 번호를 누르면 증상·원인과 근거·구현·검증·다른 기기에서의 확인 사항을 담은 상세 문서가 열린다. 번호는 기록을 찾기 위한 식별자이며 설치된 패치 수가 아니다.
 
-같이 볼 문서: [커널: Original부터 V6까지](01-ONEUI-KERNEL-INVENTORY.md) · [ROM: 최초 부팅부터 R12.1까지](02-ONEUI-ROM-FUNCTION-INVENTORY.md)
+같이 볼 문서: [커널: Original부터 V10까지](01-ONEUI-KERNEL-INVENTORY.md) · [ROM: 최초 부팅부터 R14.2까지](02-ONEUI-ROM-FUNCTION-INVENTORY.md) · [R14.2 v39 / V10 릴리스](rom/R14.2.md)
 
 ## 1. 기기별 부분과 공통 부분을 나눈다
 

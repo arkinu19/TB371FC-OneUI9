@@ -8,9 +8,11 @@
 | --- | --- | --- |
 | 절전·터치·디스플레이·부스트 | `v10.diff` 6개 파일. NT36532 터치 펌웨어 보관·복구와 suspend/wake 경합, DSI panel bias 보존, SDE OFF 파이프라인 유지, CPU blank 부스트 | [1장](#v10-main-diff) — 전체 hunk |
 | ksmbd 4.19 포트 | `port/ksmbd` 폴더 74개 파일을 `fs/ksmbd`로 복사하고, 그중 4.19 호환 수정 11개 파일을 `all-changes.diff`로 기록. `fs/Kconfig`·`fs/Makefile` 연결 | [2장](#v10-ksmbd-diff) — 전체 hunk |
-| V9→V10 플랫폼 | `platform/abi.inc`, `install.py`, `r25_config.py`, `verify.sh`, `volume.json`, `tbntfs.img` 갱신. `bind.inc`·`vendor-build.prop` 동일 | [3장](#v10-platform-diff) — 텍스트 전체 diff |
+| V9→V10 플랫폼 | `platform/abi.inc`, `install.py`, `r25_config.py`, `verify.sh`, `volume.json`, `tbntfs.img` 갱신과 `fs/tbntfs.c`·`fs/tb141_pins.h`·`fs/tbntfs.img` 반영. `bind.inc`·`vendor-build.prop` 동일 | [3장](#v10-platform-diff) — 텍스트 전체 diff |
 | 커널 설정 | V9 `.config` 대비 4개 옵션 활성화. SMB1·SMB Direct·CIFS insecure legacy 비활성 | [4장](#v10-config-diff) |
 | 빌드 산출물 | Image, System.map, KOTA, KMI, 서명·해시 | 이 문서에서 소스와 분리해 기록 |
+
+**전체 소스:** V10 전체 커널 소스 트리는 [TB371FC-OneUI9-Kernel-OTA/source/v10](https://github.com/arkinu19/TB371FC-OneUI9-Kernel-OTA/tree/main/source/v10)에 공개돼 있다. [source/v10/README.md](https://github.com/arkinu19/TB371FC-OneUI9-Kernel-OTA/blob/main/source/v10/README.md)에 구성·빌드·확인 범위가 있다.
 
 **출처와 권리:** 출처는 TB371FC One UI 9 프로젝트에 보존된 V10 소스·diff·설정이다. Linux 커널과 파생 ksmbd 코드에는 해당 GPL 조건이 적용되며, `tb419.h`에는 `GPL-2.0-or-later` SPDX가 명시돼 있다. 라이선스 전문: [GNU GPL v2](../licenses/GPL-2.0.txt). 이 문서는 수정 근거를 보여 주며 독립 빌드용 완전한 패치나 새 라이선스 부여가 아니다.
 
@@ -1378,6 +1380,16 @@ V9 `platform/`과 V10 `platform/`을 직접 비교했다. 아래 diff에서 가�
 +  "image": "d9bd0fcfce0598d8825c5711718c38e425eaae4397e5efdd2c1db9eaed090535"
  }
 ```
+
+### 3.6 `kernel/fs`에 반영된 플랫폼 파일
+
+V9 `src`와 V10 `src`를 직접 비교하면 위 플랫폼 스크립트 결과로 `fs/`의 파일 3개도 달라진다. 전체 소스 트리에서 V9와 V10이 다른 파일은 `v10.diff` 6개, `fs/Kconfig`·`fs/Makefile` 2개, 아래 3개, 그리고 새 `fs/ksmbd/` 폴더다.
+
+| 파일 | V9→V10 변화 |
+| --- | --- |
+| `fs/tb141_pins.h` | `TB141_TOKEN` 값이 V10 릴리스 식별자(39/143/V10)로 갱신. 토큰 원문은 공개 문서에서 생략 |
+| `fs/tbntfs.c` | `TB141_ARM` 가드 경로와 `TB371FC V9:`→`TB371FC V10:` 로그 문자열 갱신. ABI·attestation 바인딩 로직은 동일 |
+| `fs/tbntfs.img` | 갱신된 `verify.sh`(수령 버전 39)를 담아 재생성된 바이너리 이미지. `volume.json`의 `image` 해시가 `d9bd0fcf…`로 바뀜 |
 
 <a id="v10-config-diff"></a>
 ## 4. V9→V10 커널 설정

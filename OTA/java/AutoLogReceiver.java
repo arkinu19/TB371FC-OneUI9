@@ -10,6 +10,7 @@ public final class AutoLogReceiver extends BroadcastReceiver {
             String g=i.getStringExtra("session");
             if(g!=null&&AutoLog.live(c,g))AutoLog.setEnabled(c,false);
         }else if(Intent.ACTION_BOOT_COMPLETED.equals(action)||Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)){
+            if(Intent.ACTION_BOOT_COMPLETED.equals(action))R14KernelJob.schedule(c);
             LiftToWakeTile.sync(c);
             AdaptiveToneTile.sync(c);
             AutoLog.resume(c);

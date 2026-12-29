@@ -20,14 +20,35 @@ final class RomRestore {
         }catch(Exception unavailable){return 0;}
     }
     static boolean eligible(JSONObject r,int current){
-        return r!=null&&!r.has("install_kind")&&!r.optBoolean("manual_only")&&!r.optBoolean(OtaTestInstallPolicy.DIRECT)
+        return r!=null&&!r.has("install_kind")&&!r.has("patch_id")&&!r.optBoolean("manual_only")&&!r.optBoolean(OtaTestInstallPolicy.DIRECT)
                 &&RollbackCatalog.matches(current,base(),r.optInt("version_code"),r.optString("version_name"),
                         r.optString("file_name"),r.optLong("size_bytes"),r.optString("sha256"));
     }
     static boolean selected(JSONObject r,int current){
         return r!=null&&r.optInt(SELECT,0)==current&&eligible(r,current);
     }
+    static final String FORCE="force_reinstall_v1";
+    /** The person chose "force reinstall" for this row, in this release. Never an older release or a patch. */
+    static boolean forced(JSONObject r,int current){
+        return r!=null&&current>0&&r.optInt(FORCE,0)==current&&!r.has("patch_id")&&!r.has("install_kind")
+                &&!r.optBoolean(OtaTestInstallPolicy.DIRECT)&&r.optInt("version_code",0)>=current;
+    }
+    /** The service answered with a reason instead of doing it. */
+    static final class Refused extends IOException {
+        final String code;
+        Refused(String code){super(code);this.code=code;}
+    }
     private static void request(int source,int target,String id,JSONObject update)throws Exception{
+        // The privileged service exchange is omitted from the public source.
+        throw new IOException("NOT_CONFIGURED");
+    }
+    static long WAIT=180000;
+    private static boolean now(String id){
+        // The privileged service exchange is omitted from the public source.
+        return false;
+    }
+    /** {id, version, title} of every installed patch. */
+    static java.util.List<String[]> patches()throws Exception{
         // The privileged service exchange is omitted from the public source.
         throw new IOException("NOT_CONFIGURED");
     }
@@ -39,6 +60,11 @@ final class RomRestore {
         boolean requested=false;
         try{
             request(source,target,id,update);
+            if(update!=null&&now(id)){
+                // The boot service prepares the files and restarts, also when that fails.
+                requested=true;
+                Thread.sleep(WAIT);
+            }
             reboot.request();
             requested=true;
         }finally{

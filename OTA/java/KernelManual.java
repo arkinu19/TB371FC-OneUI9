@@ -55,7 +55,7 @@ final class KernelManual {
         if(current.index==null||current.image==null||"rom".equals(current.image.name))return names;
         for(KernelBundle.Image image:current.index.images.values()){
             if(inBase(image)){
-                names.add(image.name);
+                names.add(current.image.name);
                 break;
             }
         }
@@ -64,7 +64,9 @@ final class KernelManual {
 
     private boolean inBase(KernelBundle.Image image){
         return current.image!=null && image!=null && !"unknown".equals(image.variant)
-            && current.image.name.equals(image.name) && current.image.family.equals(image.family);
+            && current.image.family.equals(image.family)
+            && (current.image.name.equals(image.name)||(current.index.policy!=null
+                && current.index.policy.sameBase(current.image,image)));
     }
 
     static final class Row {

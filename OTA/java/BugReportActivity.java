@@ -1013,7 +1013,7 @@ public class BugReportActivity extends Activity {
         heroInfo.addView(heroKicker);
 
         TextView heroTitle = new TextView(this);
-        heroTitle.setText(tr("실시간 문의 · 답장"));
+        heroTitle.setText(ReportWords.tr("실시간 문의 · 답장"));
         heroTitle.setTextSize(21);
         heroTitle.setTypeface(Typeface.DEFAULT_BOLD);
         heroTitle.setTextColor(Color.WHITE);
@@ -2224,7 +2224,7 @@ public class BugReportActivity extends Activity {
         tv.setTextSize(spSize);
         tv.setTextColor(cTextPrimary);
         tv.setGravity(Gravity.CENTER);
-        OtaSurface.control(tv,"←".equals(glyph)?QaLocale.get(getResources().getConfiguration().getLocales().get(0),"back"):tr("새로고침"),dark);
+        OtaSurface.control(tv,"←".equals(glyph)?QaLocale.get(getResources().getConfiguration().getLocales().get(0),"back"):ReportWords.tr("새로고침"),dark);
         tv.setOnClickListener(l);
         return tv;
     }

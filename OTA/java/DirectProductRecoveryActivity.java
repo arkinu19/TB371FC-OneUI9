@@ -141,9 +141,9 @@ public final class DirectProductRecoveryActivity extends Activity {
     private static boolean redirect(URI u, String exact) {
         if(!"https".equals(u.getScheme()) || u.getHost()==null || u.getPort()!=-1 || u.getUserInfo()!=null ||
             u.getFragment()!=null || u.toString().length()>3000)return false;
-        if("github.com".equals(u.getHost())) return u.toString().equals(exact);
-        return "release-assets.githubusercontent.com".equals(u.getHost()) ||
-            "objects.githubusercontent.com".equals(u.getHost());
+        if(GithubOrigins.WEB_HOST.equals(u.getHost())) return u.toString().equals(exact);
+        return GithubOrigins.RELEASE_ASSETS_HOST.equals(u.getHost()) ||
+            GithubOrigins.OBJECTS_HOST.equals(u.getHost());
     }
     private static byte[] approvalAsset(String exact,int max)throws Exception {
         URI current=new URI(exact);

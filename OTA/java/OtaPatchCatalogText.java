@@ -4,6 +4,13 @@ import java.util.Locale;
 
 final class OtaPatchCatalogText {
     private static final String[][] WORDS={
+        {"individual", "개별 패치", "Individual patch", "個別パッチ", "单独补丁", "個別修補程式", "Bản vá riêng", "Отдельное исправление"},
+        {"r14_writing", "펜 필기 설정", "Direct pen input", "ペン入力設定", "手写笔输入", "手寫筆輸入", "Nhập bằng bút", "Ввод пером"},
+        {"r14_motion_stock", "기본 모션 서비스", "Stock motion service", "標準モーションサービス", "原始动作服务", "原廠動作服務", "Dịch vụ chuyển động gốc", "Штатная служба движения"},
+        {"feature_framework", "헬스 · 빅스비 비전 · 카메라 · 설정", "Health · Bixby Vision · Camera · Settings", "ヘルス・Bixby Vision・カメラ・設定", "健康 · Bixby 视觉 · 相机 · 设置", "健康 · Bixby Vision · 相機 · 設定", "Sức khỏe · Bixby Vision · Máy ảnh · Cài đặt", "Здоровье · Bixby Vision · Камера · Настройки"},
+        {"feature_touch", "초기 부팅 · SELinux · USB · 회전", "Boot · SELinux · USB · Rotation", "起動・SELinux・USB・回転", "启动 · SELinux · USB · 旋转", "開機 · SELinux · USB · 旋轉", "Khởi động · SELinux · USB · Xoay", "Загрузка · SELinux · USB · Поворот"},
+        {"feature_game", "게이밍 허브 · 게임 감지", "Gaming Hub · Game detection", "Gaming Hub・ゲーム検出", "游戏中心 · 游戏检测", "遊戲中心 · 遊戲偵測", "Gaming Hub · Nhận diện trò chơi", "Gaming Hub · Обнаружение игр"},
+        {"feature_charge", "충전 제한 · 게임 중 충전 일시정지", "Charge limit · Pause charging in games", "充電制限・ゲーム中の充電一時停止", "充电限制 · 游戏时暂停充电", "充電限制 · 遊戲時暫停充電", "Giới hạn sạc · Tạm dừng khi chơi game", "Лимит зарядки · Пауза в играх"},
         {"pv_title", "패치 검증", "Verify patches", "パッチの検証", "补丁验证", "修補驗證", "Kiểm tra bản vá", "Проверка патчей"},
         {"pv_section", "진단", "Diagnostics", "診断", "诊断", "診斷", "Chẩn đoán", "Диагностика"},
         {"pv_hint", "설치된 시스템 파일과 앱의 일치 여부 확인", "Compare installed files and apps", "システムファイルとアプリを照合", "检查系统文件和应用", "檢查系統檔案與應用程式", "Đối chiếu tệp hệ thống và ứng dụng", "Сравнение файлов системы и приложений"},
@@ -11,7 +18,7 @@ final class OtaPatchCatalogText {
         {"pv_running", "설치된 파일을 확인하고 있습니다…", "Checking installed files…", "確認中…", "正在检查文件…", "正在檢查檔案…", "Đang kiểm tra tệp…", "Проверка файлов…"},
         {"r11_local", ReleaseInfo.LABEL+" · 기기 내 빌드 기준", ReleaseInfo.LABEL+" · Local build reference", ReleaseInfo.LABEL+" · 端末内の基準", ReleaseInfo.LABEL+" · 本地基准", ReleaseInfo.LABEL+" · 本機基準", ReleaseInfo.LABEL+" · Bản tham chiếu cục bộ", ReleaseInfo.LABEL+" · Локальный эталон"},
         {"r11_invalid", ReleaseInfo.NAME+" 설치기 서명을 확인할 수 없습니다.", "Cannot verify the "+ReleaseInfo.NAME+" installer signature.", ReleaseInfo.NAME+"の署名を確認できません。", "无法验证 "+ReleaseInfo.NAME+" 安装程序签名。", "無法驗證 "+ReleaseInfo.NAME+" 安裝程式簽章。", "Không xác minh được chữ ký "+ReleaseInfo.NAME+".", "Подпись установщика "+ReleaseInfo.NAME+" не подтверждена."},
-        {"r11_pen", "펜 도우미 1.46", "Pen Companion 1.46", "ペンアシスタント 1.46", "手写笔助手 1.46", "手寫筆助手 1.46", "Trợ lý bút 1.46", "Помощник пера 1.46"},
+        {"r11_pen", "펜 도우미", "Pen Companion", "ペンアシスタント", "手写笔助手", "手寫筆助手", "Trợ lý bút", "Помощник пера"},
         {"r11_wake", "호출어 관리 1.24", "Wake word manager 1.24", "ウェイクワード管理 1.24", "唤醒词管理 1.24", "喚醒詞管理 1.24", "Quản lý từ đánh thức 1.24", "Голосовая активация 1.24"},
         {"semwifi", "Wi-Fi 서비스", "Wi-Fi service", "Wi-Fiサービス", "Wi-Fi 服务", "Wi-Fi 服務", "Dịch vụ Wi-Fi", "Служба Wi-Fi"},
 
@@ -26,7 +33,9 @@ final class OtaPatchCatalogText {
         {"kernel_UNKNOWN","커널 종류 확인 불가","Kernel type unknown","カーネルの種類を確認できません","无法确定内核类型","無法確認核心類型","Không xác định được loại nhân","Тип ядра неизвестен"},
         {"save","이 문의용 상태 기록 저장","Save status for this draft","この下書きに状態を保存","为此草稿保存状态","為此草稿儲存狀態","Lưu trạng thái cho bản nháp này","Сохранить состояние в черновик"},
         {"intro","설치된 버전의 기준과 읽을 수 있는 파일을 비교합니다. 기기 파일이나 로그를 GitHub에 보내지 않습니다.","Checks readable files against the installed release. No device files or logs are sent to GitHub.","読み取り可能なファイルをインストール済みのバージョンの基準と比較します。端末のファイルやログは GitHub に送信しません。","将可读文件与已安装版本的基准比较。不会向 GitHub 发送设备文件或日志。","將可讀檔案與已安裝版本的基準比對。不會向 GitHub 傳送裝置檔案或記錄。","So sánh các tệp đọc được với mốc đối chiếu của phiên bản đã cài. Không gửi tệp hay nhật ký thiết bị lên GitHub.","Доступные файлы сравниваются с эталоном установленной версии. Файлы и журналы устройства не отправляются на GitHub."},
-        {"limit","앱에서 읽을 수 있는 파일만 확인합니다. 서비스 실행이나 실제 동작을 보증하지 않습니다.","Checks only files visible to the app. It does not verify running services or functionality.","アプリで読み取れるファイルのみ確認します。サービスの実行や動作は検証していません。","仅检查应用可读取的文件，不验证服务运行或实际功能。","僅檢查應用程式可讀取的檔案，不驗證服務執行或實際功能。","Chỉ kiểm tra tệp ứng dụng đọc được, không xác minh dịch vụ đang chạy hay chức năng.","Проверяются только доступные приложению файлы, а не работа служб или функций."},
+        {"settings_title","기기설정 및 업데이트","Device settings and updates","端末設定とアップデート","设备设置与更新","裝置設定與更新","Cài đặt thiết bị và cập nhật","Настройки устройства и обновления"},
+        {"mode_unknown","확인 불가","Unknown","確認できません","无法确认","無法確認","Không xác định","Не удалось определить"},
+        {"limit","SELinux는 현재 상태입니다. 일치 개수는 파일과 앱만 포함하며 서비스 동작은 검사하지 않습니다.","SELinux shows the current mode. The match count covers files and apps only. Service behavior is not tested.","SELinux は現在の状態です。一致数はファイルとアプリのみが対象で、サービスの動作は確認しません。","SELinux 显示当前状态。匹配数仅统计文件和应用，不检查服务运行情况。","SELinux 顯示目前狀態。相符數僅統計檔案和應用程式，不檢查服務運作情況。","SELinux hiển thị chế độ hiện tại. Chỉ tính các tệp và ứng dụng khớp. Không kiểm tra hoạt động của dịch vụ.","Показан текущий режим SELinux. Число совпадений учитывает только файлы и приложения. Работа служб не проверяется."},
         {"official_online","GitHub 공식 기준","Official GitHub reference","GitHub の公式基準","GitHub 官方基准","GitHub 官方基準","Chuẩn chính thức từ GitHub","Официальный эталон GitHub"},
         {"verified_cache","이전에 확인한 공식 기준","Previously verified official reference","以前に確認した公式基準","之前验证的官方基准","先前驗證的官方基準","Chuẩn chính thức đã xác minh trước đó","Ранее проверенный официальный эталон"},
         {"version_unknown","설치된 OTA 버전 확인 불가","Installed OTA version unknown","適用済み OTA バージョンを確認できません","无法确认已安装的 OTA 版本","無法確認已安裝的 OTA 版本","Không xác định được phiên bản OTA đã cài","Не удалось определить установленную версию OTA"},
@@ -72,7 +81,26 @@ final class OtaPatchCatalogText {
         {"rotation_bridge","스피커 회전·Dolby 브리지","Speaker rotation & Dolby bridge","スピーカー回転・Dolby ブリッジ","扬声器旋转与 Dolby 桥接","揚聲器旋轉與 Dolby 橋接","Cầu nối xoay loa & Dolby","Мост вращения динамиков и Dolby"},
         {"ssrm","삼성 리소스 관리 서비스","Samsung resource management","Samsung リソース管理","三星资源管理","三星資源管理","Quản lý tài nguyên Samsung","Управление ресурсами Samsung"},
         {"bixby_menu","빅스비 설정 메뉴","Bixby settings menu","Bixby 設定メニュー","Bixby 设置菜单","Bixby 設定選單","Menu cài đặt Bixby","Меню настроек Bixby"},
-        {"tether_permissions","테더링 권한","Tethering permissions","テザリング権限","网络共享权限","網路共用權限","Quyền chia sẻ mạng","Разрешения модема"}
+        {"tether_permissions","테더링 권한","Tethering permissions","テザリング権限","网络共享权限","網路共用權限","Quyền chia sẻ mạng","Разрешения модема"},
+        {"r14_game_manager","게임 관리 서비스","Game manager service","ゲーム管理サービス","游戏管理服务","遊戲管理服務","Dịch vụ quản lý trò chơi","Служба управления играми"},
+        {"r14_wakeup_keylayout","키보드 깨우기 매핑","Keyboard wakeup mapping","キーボード復帰マッピング","键盘唤醒映射","鍵盤喚醒對應","Ánh xạ đánh thức bàn phím","Настройки пробуждения клавиатуры"},
+        {"r14_hdcp_client","HDCP 보호 클라이언트","HDCP client library","HDCP クライアントライブラリ","HDCP 客户端库","HDCP 用戶端程式庫","Thư viện máy khách HDCP","Клиентская библиотека HDCP"},
+        {"r14_camera_dl_interface","카메라 딥러닝 인터페이스","Camera DL interface","カメラ DL インターフェース","相机深度学习接口","相機深度學習介面","Giao diện DL máy ảnh","Интерфейс DL камеры"},
+        {"r14_home_launcher","홈 화면 (클래식 DeX)","Home screen (Classic DeX)","ホーム画面 (クラシック DeX)","主屏幕 (经典 DeX)","主螢幕 (經典 DeX)","Màn hình chính (Classic DeX)","Главный экран (Classic DeX)"},
+        {"r14_charge_limit","충전 제한 서비스","Charge limit service","充電制限サービス","充电限制服务","充電限制服務","Dịch vụ giới hạn sạc","Служба ограничения зарядки"},
+        {"r14_knock_on","노크온 서비스","Knock-on service","ノックオンサービス","双击亮屏服务","雙擊喚醒服務","Dịch vụ chạm hai lần bật màn hình","Служба пробуждения двойным касанием"},
+        {"r14_platform_permissions","플랫폼 권한 설정","Platform permissions","プラットフォーム権限設定","平台权限配置","平台權限設定","Cấu hình quyền nền tảng","Разрешения платформы"},
+        {"r14_remaster_dnn","리마스터 DNN 인터페이스","Remaster DNN interface","リマスター DNN インターフェース","照片重塑 DNN 接口","相片重製 DNN 介面","Giao diện DNN nâng cấp ảnh","Интерфейс DNN ремастеринга"},
+        {"r14_remaster_engine","리마스터 엔진","Remaster engine","リマスターエンジン","照片重塑引擎","相片重製引擎","Công cụ nâng cấp ảnh","Движок ремастеринга"},
+        {"r14_remaster_mqa","리마스터 화질 평가","Remaster quality analyzer","リマスター画質評価","照片重塑画质评估","相片重製畫質評估","Đánh giá chất lượng nâng cấp ảnh","Оценка качества ремастеринга"},
+        {"r14_ssgtzd","보안 서비스 데몬 (ssgtzd)","Security daemon (ssgtzd)","セキュリティデーモン (ssgtzd)","安全服务守护进程 (ssgtzd)","安全服務背景程式 (ssgtzd)","Trình nền bảo mật (ssgtzd)","Служба безопасности (ssgtzd)"},
+        {"r14_ssg_ta_config","보안 서비스 TA 설정","Security TA config","セキュリティ TA 設定","安全服务 TA 配置","安全服務 TA 設定","Cấu hình TA bảo mật","Конфигурация TA безопасности"},
+        {"pv_extra_restart_title","한 번 더 재시작이 필요합니다","Restart once more","もう一度再起動が必要です","需要再重启一次","需要再重新啟動一次","Cần khởi động lại thêm một lần nữa","Требуется ещё одна перезагрузка"},
+        {"pv_extra_restart_body","아직 적용되지 않은 패치가 있습니다. 한 번 더 재시작하면 아래의 대기 중인 패치가 적용됩니다.","Some R14 system files (such as Home and Charge service) are still on an earlier version. Restart once more to apply the latest files.","一部の R14 システムファイル（ホーム・充電サービスなど）がまだ旧バージョンです。もう一度再起動すると最新ファイルが適用されます。","部分 R14 系统文件（如主屏幕和充电服务）仍为旧版本。请再重启一次以应用最新文件。","部分 R14 系統檔案（例如主螢幕與充電服務）仍為舊版本。請再重新啟動一次以套用最新檔案。","Một số tệp hệ thống R14 (như Màn hình chính và dịch vụ sạc) vẫn đang ở phiên bản cũ. Hãy khởi động lại thêm một lần để áp dụng tệp mới nhất.","Некоторые системные файлы R14 (например, главный экран и служба зарядки) ещё старой версии. Перезагрузите устройство ещё раз, чтобы применить актуальные файлы."},
+        {"pv_extra_restart_unlock","기기 잠금을 해제하고 진행해 주세요. 재시작 후에도 잠금을 해제해 주세요.","Unlock the device before continuing and again after the restart.","端末のロックを解除してから続行してください。再起動後もロックを解除してください。","请先解锁设备再继续。重启后，请再次解锁。","請先解鎖裝置再繼續。重新啟動後，請再次解鎖。","Hãy mở khóa thiết bị trước khi tiếp tục và mở khóa lại sau khi khởi động lại.","Перед продолжением разблокируйте устройство. После перезагрузки разблокируйте его ещё раз."},
+        {"pv_extra_restart_home_body","아직 적용되지 않은 패치가 있습니다. 한 번 더 재시작하면 남은 패치가 적용됩니다.","Some patches are still pending. Restart once more to apply them.","未適用のパッチがあります。もう一度再起動して適用してください。","部分补丁尚未应用。请再次重启以应用剩余补丁。","部分修補程式尚未套用。請再次重新啟動以套用剩餘的修補程式。","Một số bản vá chưa được áp dụng. Hãy khởi động lại thêm một lần nữa để áp dụng.","Не все патчи применены. Перезагрузите устройство ещё раз, чтобы применить оставшиеся патчи."},
+        {"pv_extra_restart_now","지금 재시작","Restart now","今すぐ再起動","立即重启","立即重新啟動","Khởi động lại ngay","Перезагрузить сейчас"},
+        {"pv_extra_restart_confirm","태블릿을 한 번 더 재시작해 남은 패치를 적용할까요?","Restart the tablet once more to apply the remaining R14 system files?","タブレットをもう一度再起動して、残りの R14 システムファイルを適用しますか？","是否再重启一次平板以应用剩余的 R14 系统文件？","是否再重新啟動一次平板以套用剩餘的 R14 系統檔案？","Khởi động lại máy tính bảng thêm một lần để áp dụng các tệp hệ thống R14 còn lại?","Перезагрузить планшет ещё раз, чтобы применить оставшиеся системные файлы R14?"}
     };
     static String get(Locale l,String key){
         int column = QaLocale.column(l);

@@ -10,12 +10,12 @@ final class NoticeMarkdownPath {
    try{
      if(feedRoot==null||input==null||input.length()>380||!feedRoot.endsWith("/"))return null;
      URI root=new URI(feedRoot);
-     if(!"https".equals(root.getScheme())||!"raw.githubusercontent.com".equals(root.getHost())
-         ||root.getPort()!=-1||root.getRawUserInfo()!=null||!root.getRawPath().matches("/arkinu19/TB371FC-OneUI9-OTA(?:-Test)?/(?:main|[a-f0-9]{40})/"))return null;
+     if(!"https".equals(root.getScheme())||!GithubOrigins.RAW_HOST.equals(root.getHost())
+         ||root.getPort()!=-1||root.getRawUserInfo()!=null||!GithubOrigins.isAllowedNoticeRootPath(root.getRawPath()))return null;
      String path=input;
      if(input.startsWith(feedRoot))path=input.substring(feedRoot.length());
-     else if(input.startsWith("https://github.com/")){
-       String web="https://github.com"+root.getRawPath().replaceFirst("(/[^/]+/[^/]+/)([^/]+/)$","$1blob/$2");
+     else if(input.startsWith(GithubOrigins.WEB_ORIGIN)){
+       String web="https://"+GithubOrigins.WEB_HOST+root.getRawPath().replaceFirst("(/[^/]+/[^/]+/)([^/]+/)$","$1blob/$2");
        if(!input.startsWith(web))return null;
        path=input.substring(web.length());
      }else{

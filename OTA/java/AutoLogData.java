@@ -15,13 +15,36 @@ final class AutoLogData {
         "rom_anr rom_crash rom_system rom_watchdog rom_avc",
         "chg_pd_err chg_hvdcp_err chg_cp_err chg_thermal chg_io_err"
     };
+    static final int COMPAT_CURRENT=0, COMPAT_134=1, COMPAT_091=2, COMPAT_PRE091=3;
+    static final String[] ROM135={"rom_early","rom_apex","rom_precheck","rom_policy","rom_ntfs_error","rom_ntfs_dirty","rom_ntfs_unsafe"};
+    static final Set<String> V135_KEYS=new LinkedHashSet<>();
+    static final String[] V134_KERNEL_ERRORS={
+        "k_usb","k_phy","k_storage","k_ntfs","k_dp","k_apex","k_dma","k_fuse","k_bpf","k_wifi","k_input","k_gpu"
+    };
+    static final String[] V134_KERNEL_OBSERVE={"k_reset","k_retry","k_ntfs_skip"};
+    static final String[] V134_ROM_ERRORS={"rom_vpp","rom_ion","rom_art","rom_net","rom_bpf"};
+    static final Set<String> V134_KEYS=new LinkedHashSet<>();
+    static final Set<String> NON_NEGATIVE_KEYS=new HashSet<>();
     static final Map<String,Integer> KEYS=new HashMap<>();
     static {
-        for(int i=0;i<GROUPS.length;i++)for(String key:GROUPS[i].split(" "))KEYS.put(key,1<<i);
+        for(int i=0;i<GROUPS.length;i++)for(String key:GROUPS[i].split(" ")){
+            KEYS.put(key,1<<i);
+            if(i>=3)NON_NEGATIVE_KEYS.add(key);
+        }
         KEYS.put("log_partial",56);KEYS.put("gaps",63);
+        NON_NEGATIVE_KEYS.add("log_partial");NON_NEGATIVE_KEYS.add("gaps");
         // Not part of AutoLogPlan.BASE: its order defines the capability bits read by the relay.
         KEYS.put("k_err",8);KEYS.put("rom_native",16);KEYS.put("log_blind",56);
         KEYS.put("k_avc_ok",8);KEYS.put("k_note",8);KEYS.put("k_voice",8);KEYS.put("rom_avc_ok",16);
+        for(String key:new String[]{"k_err","rom_native","log_blind","k_avc_ok","k_note","k_voice","rom_avc_ok"})NON_NEGATIVE_KEYS.add(key);
+        for(String key:("k_binder k_qdisc k_audio k_panel k_pen k_vol_dirty k_vol_unsafe k_vol_err k_dock_ss k_dock_hs k_gen1 k_dp_response k_dp_combo k_dp_touch k_dp_submit k_dp_reply k_dp_soft k_ntfs_ready k_fuse_ready k_dma_ready k_apex_ready k_seq k_dp_retry k_dp_hold k_dp_stop k_dp_discard k_pen_sync k_pen_early k_dt2w k_panel_144 k_panel_count k_resume k_adm k_afe k_vol_ro k_vol_rw usb_cc usb_speed_kbps usb_transport ntfs_mode").split(" "))register135(key,8);
+        for(String key:ROM135)register135(key,16);
+        for(String key:"rom_ntfs_ro rom_ntfs_rw".split(" "))register135(key,16);
+        for(String key:"log_wrap log_corrupt log_cut".split(" "))register135(key,40);
+        for(String key:"log_rom_cut log_native_blind".split(" "))register135(key,16);
+        for(String key:V134_KERNEL_ERRORS){KEYS.put(key,8);V134_KEYS.add(key);NON_NEGATIVE_KEYS.add(key);}
+        for(String key:V134_KERNEL_OBSERVE){KEYS.put(key,8);V134_KEYS.add(key);NON_NEGATIVE_KEYS.add(key);}
+        for(String key:V134_ROM_ERRORS){KEYS.put(key,16);V134_KEYS.add(key);NON_NEGATIVE_KEYS.add(key);}
         for(int i=0;i<16;i++)KEYS.put("x"+i,63);
         for(int i=0;i<4;i++)KEYS.put("therm"+i,4);
         for(int i=0;i<5;i++)KEYS.put("cap"+i,63);
@@ -61,14 +84,55 @@ final class AutoLogData {
                 get(map,"drop_mw",1000,30000),get(map,"burst_s",5,30),get(map,"burst_duration_s",30,300));
         }
     }
+    private static void register135(String key,int mask){
+        KEYS.put(key,mask);V135_KEYS.add(key);NON_NEGATIVE_KEYS.add(key);
+    }
+    static boolean validValue(String key,long value){
+        if(value<-2147483647L||value>2147483647L)return false;
+        switch(key){
+            case "log_partial":case "log_cut":case "log_wrap":case "log_corrupt":case "log_rom_cut":case "log_native_blind":
+                return value==0||value==1;
+            case "log_blind":return (value&~56L)==0;
+            case "usb_cc":return value>=0&&value<=2;
+            case "usb_speed_kbps":return value>0&&value<=40000000;
+            case "usb_transport":return value>=1&&value<=3;
+            case "ntfs_mode":return value>=0&&value<=3;
+        }
+        return !NON_NEGATIVE_KEYS.contains(key)||value>=0;
+    }
     static void add(Map<String,Integer> values,int groups,String key,long value){
-        if((KEYS.getOrDefault(key,0)&groups)!=0&&value>=-2147483647L&&value<=2147483647L)values.put(key,(int)value);
+        if((KEYS.getOrDefault(key,0)&groups)!=0&&validValue(key,value))values.put(key,(int)value);
+    }
+    /** For a 091 relay that does not know the 134 detail counters yet.
+     *  New k_* error details are already counted in k_io or k_err; k_reset/k_retry/k_ntfs_skip are observation only. */
+    static void strip134(Map<String,Integer> values){
+        values.keySet().removeAll(V135_KEYS);
+        for(String key:V134_KEYS)values.remove(key);
     }
     /** For a relay that does not know the 091 counters yet. A voice failure stays an error, the other three are left out. */
     static void older(Map<String,Integer> values){
+        strip134(values);
         Integer voice=values.remove("k_voice");
         if(voice!=null)add(values,8,"k_err",(long)voice+values.getOrDefault("k_err",0));
         values.remove("k_avc_ok");values.remove("k_note");values.remove("rom_avc_ok");
+    }
+    // Older relays attach the original numeric samples. Reserve a separate scope-0 row,
+    // like the APEX journal, never overwrite signed slots or label a cause as a crash.
+    static Map<String,Integer> legacyRom(Map<String,Integer> values,int level){
+        Map<String,Integer> row=new TreeMap<>();
+        int slot=0;
+        for(String[] keys:new String[][]{V134_ROM_ERRORS,ROM135})for(String key:keys){
+            slot++;
+            if((level>=COMPAT_091||level==COMPAT_134&&keys==ROM135)&&values.getOrDefault(key,0)>0)
+                row.put("x"+slot,values.get(key));
+        }
+        if(!row.isEmpty()){row.put("scope",0);row.put("x0",114135);}
+        return row;
+    }
+    static void compat(Map<String,Integer> values,int level){
+        if(level==COMPAT_134)values.keySet().removeAll(V135_KEYS);
+        else if(level==COMPAT_091)strip134(values);
+        else if(level>=COMPAT_PRE091)older(values);
     }
     static Map<String,Integer> parse(String raw,int groups)throws IOException{
         Map<String,Integer> values=new TreeMap<>();
@@ -86,11 +150,12 @@ final class AutoLogData {
     static String encode(Map<String,Integer> values)throws IOException{
         StringBuilder out=new StringBuilder();
         for(Map.Entry<String,Integer> e:values.entrySet()){
-            if(!KEYS.containsKey(e.getKey())||e.getValue()==null||e.getValue()==Integer.MIN_VALUE)throw new IOException("field");
+            if(!KEYS.containsKey(e.getKey())||e.getValue()==null||!validValue(e.getKey(),e.getValue()))throw new IOException("field");
             if(out.length()>0)out.append(',');
             out.append(e.getKey()).append('=').append(e.getValue());
         }
         if(out.length()==0)throw new IOException("empty");
+        if(out.length()>4096)throw new IOException("size");
         return out.toString();
     }
     static final class Drop {

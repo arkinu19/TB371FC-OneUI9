@@ -9,6 +9,9 @@ import java.util.Set;
 
 /** Channel and build decide updates. The signed catalog revision is an anti-rollback counter. */
 final class KernelChoices {
+    private static boolean allowed(KernelBundle.Index index,KernelBundle.Image from,KernelBundle.Image to) {
+        return index.policy!=null && index.policy.current() && index.policy.allows(index,from,to);
+    }
     static List<KernelBundle.Profile> list(KernelBundle.Index index,KernelBundle.Image installed,boolean updates) {
         List<KernelBundle.Profile> result=new ArrayList<>();
         if(installed==null||index.images.get(installed.digest)!=installed)return result;
@@ -18,7 +21,7 @@ final class KernelChoices {
         for(String variant:KernelBundle.VARIANTS){
             targets.clear();
             for(KernelBundle.Image target:index.images.values()){
-                if(!target.installable()||target.size<=0||!target.variant.equals(variant)
+                if(!target.installable()||!allowed(index,installed,target)||target.size<=0||!target.variant.equals(variant)
                     ||target.digest.equals(installed.digest)
                     ||(target.boot.equals(installed.boot)&&target.vbmeta.equals(installed.vbmeta)))continue;
                 if(updates&&!unknown&&(!variant.equals(installed.variant)||target.build<=installed.build))continue;
@@ -64,7 +67,8 @@ final class KernelChoices {
         List<KernelBundle.Profile> compatible=list(index,installed,false);
         Set<String> offered=new HashSet<>();
         for(KernelBundle.Image choice:index.images.values()){
-            if(!choice.name.equals(name)||!choice.installable()||samePair(installed,choice))continue;
+            boolean shared=installed.name.equals(name)&&index.policy!=null&&index.policy.sameBase(installed,choice);
+            if((!choice.name.equals(name)&&!shared)||!choice.installable()||!allowed(index,installed,choice)||samePair(installed,choice))continue;
             KernelBundle.Profile target=null;
             try{target=index.route(installed.digest,choice.digest);}
             catch(IOException unavailable){

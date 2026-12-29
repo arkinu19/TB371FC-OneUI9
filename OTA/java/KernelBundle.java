@@ -12,6 +12,13 @@ final class KernelBundle {
     // Operational value omitted from the public source.
     static final String SOCKET="";
     static final String[] VARIANTS={"stock","nonroot","ksu","ksunext"};
+    private static volatile Map<String,String> labels=Collections.emptyMap();
+    static String series(String variant,int build){
+        return labels.getOrDefault(variant+"."+build,"");
+    }
+    static void show(Index i){
+        if(i.policy!=null)labels=Collections.unmodifiableMap(new HashMap<>(i.policy.labels));
+    }
     // Only set by the local block reader or a root-authenticated socket response.
     private static volatile String live="";
     static String observed(){return live;}
@@ -34,9 +41,18 @@ final class KernelBundle {
         final String name,variant,digest,boot,vbmeta,version,hash;
         final int build,size,minRom;
         final String status,wake,family;
+        String kind="legacy",series="",tag="";
+        boolean lz4,chargeWarning,wakeSupported;
+        int moduleCode,keeperCode;
+        void inherit(Image im){
+            moduleCode=im.moduleCode;keeperCode=im.keeperCode;
+            kind=im.kind;series=im.series;tag=im.tag;lz4=im.lz4;
+            chargeWarning=im.chargeWarning;wakeSupported=im.wakeSupported;
+        }
         boolean installable(){return !"revoked".equals(status)&&minRom<=ROM_CODE;}
         // A historical KMI can supply bytes, never replace current policy.
         Image(Image now,Image archive){
+            inherit(now);
             family=now.family;name=now.name;variant=now.variant;build=now.build;version=now.version;
             digest=now.digest;boot=now.boot;vbmeta=now.vbmeta;explicitR10=now.explicitR10;
             status=now.status;minRom=now.minRom;wake=now.wake;hash=archive.hash;size=archive.size;
@@ -44,6 +60,7 @@ final class KernelBundle {
         final boolean explicitR10;
         // Only derived from a verified signed image and the hardware-reported chain.
         Image(Image signed,String systemDigest) {
+            inherit(signed);
             family=signed.family;name="r10"; variant=signed.variant; version=signed.version; build=signed.build;
             boot=signed.boot; vbmeta=signed.vbmeta; hash=signed.hash; size=signed.size;
             digest=systemDigest;
@@ -51,6 +68,7 @@ final class KernelBundle {
             explicitR10=false;
         }
         Image(String[] f,Image match,String measuredFamily){
+            if(match!=null)inherit(match);
             family=measuredFamily;
             name=f[0];digest=f[1];boot=f[2];vbmeta=f[3];version=f[4];
             variant=match==null?"unknown":match.variant;build=match==null?0:match.build;
@@ -83,12 +101,13 @@ final class KernelBundle {
         final Map<String,Image> latest=new LinkedHashMap<>();
         final String signed;
         final int revision;
+        final KernelPolicy policy;
         final boolean hasDirectR10,hasPolicy,hasFamilies;
         final Map<String,String> proofs=new HashMap<>();
         String observation="";
         Index(String input,String measured)throws Exception{
             signed=input;
-            need(input!=null&&input.length()<=60000&&input.endsWith("\n")&&!input.contains("\r"));
+            need(input!=null&&input.length()<=LIST_CAP&&input.endsWith("\n")&&!input.contains("\r"));
             int start=input.lastIndexOf('\n',input.length()-2)+1;
             need(start>0&&input.matches("[\\x20-\\x7e\\n]+"));
             String body=input.substring(0,start);
@@ -98,18 +117,25 @@ final class KernelBundle {
             need(sig.verify(Base64.getDecoder().decode(input.substring(start,input.length()-1))));
             String[] lines=body.split("\n",-1);
             String[] head=lines[0].split("\\|",-1);
-            need(head.length==4&&"KOTA3".equals(head[0])&&"TB371FC".equals(head[1])&&"spinel".equals(head[2]));
+            need((head.length==4||head.length==7)&&"KOTA3".equals(head[0])&&"TB371FC".equals(head[1])&&"spinel".equals(head[2]));
+            policy=head.length==4?null:new KernelPolicy(head);
             revision=number(head[3],999999999);
             need(revision>=KernelPins.MIN_REVISION);
             Map<String,String> files=new HashMap<>();
             boolean direct=false;
             int columns=lines[1].split("\\|",-1).length;
             hasFamilies=columns==13;hasPolicy=hasFamilies||columns==12;
+            need(policy==null||hasFamilies);
             Map<String,String> families=new LinkedHashMap<>();
             Set<String> builds=new HashSet<>();
             Map<String,String> policyByPair=new HashMap<>();
             for(int i=1;i<lines.length-1;i++){
                 String[] row=lines[i].split("\\|",-1);
+                if(row[0].startsWith("@")){
+                    need(policy!=null);
+                    policy.read(row);
+                    continue;
+                }
                 need(row.length==columns);
                 Image im=new Image(row);
                 String binding=families.put(im.name,im.family);
@@ -131,6 +157,7 @@ final class KernelBundle {
             }
             need(!latest.isEmpty());
             hasDirectR10=direct;
+            if(policy!=null)policy.bind(this);
             if(!measured.isEmpty()){
                 String[] f=fields(measured);
                 Image exact=images.get(f[1]);
@@ -183,10 +210,16 @@ final class KernelBundle {
             if("".equals(to))return new Profile(a,a,"",observation);
             Image b=find(to);
             String proof=proofs.getOrDefault(to,"");
+            if(policy!=null)need(policy.allows(this,a,b));
             need(b!=a && b.installable() && !a.family.isEmpty() && a.family.equals(b.family) && b.size>0 &&
                 (hasFamilies||b==current(b.name,b.variant)||!proof.isEmpty()) &&
                 !(a.boot.equals(b.boot)&&a.vbmeta.equals(b.vbmeta)));
-            return new Profile(a,b,proof,observation);
+            Profile p=new Profile(a,b,proof,observation);
+            if(policy!=null){
+                KernelPolicy.Chain path=policy.destination(a,b);
+                if(path!=null)p.expected=path.digest;
+            }
+            return p;
         }
     }
     static int number(String s,int limit)throws IOException{
@@ -207,14 +240,22 @@ final class KernelBundle {
         final int size;
         final String history,observation,catalogTarget,targetName;
         final boolean unknown,trial;
+        final String kind,sourceKind,tag;
+        String expected="";
         Profile(Image from,Image to,String proof,String measured){
+            kind=to.kind;sourceKind=from.kind;tag=to.tag;
             family=from.family;history=proof;observation=measured;catalogTarget=to.digest;targetName=to.name;
             unknown="unknown".equals(from.variant);trial="test".equals(to.status);
             name=from.name;source=from.digest;sourceBoot=from.boot;sourceVbmeta=from.vbmeta;version=from.version;
             target=to.digest;boot=to.boot;vbmeta=to.vbmeta;hash=to.hash;size=to.size;targetVersion=to.version;variant=to.variant;
             assetName=to.filename();
         }
+        boolean sameBootBase(){
+            return name.equals(targetName)||("r10".equals(name)&&"r93".equals(targetName)
+                &&!expected.isEmpty()&&family.equals(legacy("r93")));
+        }
         Profile(Profile p,String actual){
+            kind=p.kind;sourceKind=p.sourceKind;tag=p.tag;expected=p.expected;
             family=p.family;name=p.name;source=p.source;sourceBoot=p.sourceBoot;sourceVbmeta=p.sourceVbmeta;version=p.version;
             target=actual;boot=p.boot;vbmeta=p.vbmeta;hash=p.hash;size=p.size;targetVersion=p.targetVersion;
             variant=p.variant;assetName=p.assetName;history=p.history;observation=p.observation;
@@ -223,6 +264,19 @@ final class KernelBundle {
         boolean matchesVersion(String uname){return version.equals(uname);}
         String filename(){return assetName;}
         String entry(int i){return "assets/"+(i==0?boot:vbmeta)+".img";}
+    }
+    /** Cap for every signed or public text list. Lists above 60,000 bytes need their own URL: released apps refuse them. */
+    static final int LIST_CAP=20*1024*1024;
+    // DataOutputStream.writeUTF cannot carry more than 65,535 bytes.
+    static void sendList(DataOutputStream out,String text)throws IOException{
+        byte[] b=text.getBytes(StandardCharsets.US_ASCII);need(b.length<=LIST_CAP);
+        out.writeInt(b.length);out.write(b);
+    }
+    static String readList(DataInputStream in)throws IOException{
+        int n=in.readInt();need(n>=0&&n<=LIST_CAP);
+        byte[] b=in.readNBytes(n);need(b.length==n);
+        for(byte v:b)need(v>0);
+        return new String(b,StandardCharsets.US_ASCII);
     }
     static void need(boolean ok)throws IOException{if(!ok)throw new IOException("ASSET");}
     static String hash(InputStream input,long length)throws Exception {

@@ -160,7 +160,7 @@ final class ProductSystemOta {
     }
 
     static String text(Activity a,String ko,String en) {
-        return "ko".equals(a.getResources().getConfiguration().getLocales().get(0).getLanguage())?ko:en;
+        return ReportWords.get(a.getResources().getConfiguration().getLocales().get(0),ko,en);
     }
     static String title(Activity a) { return text(a,"제품 시스템 업데이트","Product system update"); }
 }

@@ -11,7 +11,7 @@ import org.json.*;
 
 /** Associates signed archive manifests with the packages still published in their releases. */
 final class KernelHistory {
-    private static final int CAP=60000;
+    private static final int CAP=KernelBundle.LIST_CAP;
     private static final int CONNECT_TIMEOUT=1800;
     private static final int READ_TIMEOUT=2200;
     private static final long REFRESH_BUDGET=8000;
@@ -34,17 +34,21 @@ final class KernelHistory {
             if(!checkedLatest){
                 checkedLatest=true;
                 // Release assets can arrive before the main-branch mirror.
-                int newest=feed.index.revision;
-                for(int i=0;i<releases.length();i++)
-                    newest=Math.max(newest,KernelAssets.revision(releases.optJSONObject(i)));
-                if(newest>feed.index.revision){
-                    boolean direct=feed.index.hasDirectR10;
-                    String file=direct?KernelIndex.DIRECT_NAME:KernelIndex.NAME;
+                boolean direct=feed.index.hasDirectR10;
+                String file=KernelIndex.routes(direct);
+                int newest=0;
+                for(int i=0;i<releases.length();i++){
+                    JSONObject row=releases.optJSONObject(i);
+                    int tag=KernelAssets.revision(row);
+                    if(tag>newest&&hasPackage(row,java.util.regex.Pattern.quote(file)))newest=tag;
+                }
+                if(newest>0){
                     try{
-                        KernelBundle.Index uploaded=readRelease("kernel-ota-"+newest,file,newest,direct,deadline);
+                        // Release tag and policy revision advance independently.
+                        KernelBundle.Index uploaded=readRelease("kernel-ota-"+newest,file,0,direct,deadline);
                         feed.consider(uploaded);
-                        feed.online=feed.index.signed.equals(uploaded.signed);
-                    }catch(Exception unavailable){feed.online=false;}
+                        if(feed.index.signed.equals(uploaded.signed))feed.online=true;
+                    }catch(Exception unavailable){/* Keep the verified main-branch result. */}
                 }
             }
             KernelBundle.Index index=feed.index;
@@ -128,7 +132,8 @@ final class KernelHistory {
 
     private static KernelBundle.Index parse(String signed,int revision,boolean direct)throws IOException{
         KernelBundle.Index archive=KernelBundle.parse(signed);
-        KernelBundle.need(archive.revision==revision&&archive.hasDirectR10==direct);
+        KernelBundle.need(archive.hasDirectR10==direct&&(revision==0?
+            archive.policy!=null&&archive.policy.current():archive.revision==revision));
         return archive;
     }
 

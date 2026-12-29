@@ -21,12 +21,17 @@ final class DeviceSettingsPage {
     private TextView memorySummary;
     private SmartPanel smart;
     private DexPanel dex;
+    private ClassicDexPanel classic;
+    private MonitorPanel monitor;
+    private SamsungPassPanel pass;
     private FaceScorePanel face;
     private final RegionPicker[] regions=new RegionPicker[RegionPicker.Field.values().length];
     private DeviceSettingsPage regionPage;
     private DeviceSettingsPage frames;
     private android.util.SparseArray<Switch> optionSwitches;
     private Switch rateSwitch;
+    private Switch gamePause;
+    private static final String PAUSE_KEY = "tb371fc_game_pause";
     private TextView rateDetail;
     private int touchX, touchY;
     private View tappedRow;
@@ -34,6 +39,19 @@ final class DeviceSettingsPage {
     private final int ink,muted,bg,card,rule,accent;
     private final boolean night;
     private LinearLayout body,group;
+    private static final String SHEALTH = "com.sec.android.app.shealth";
+    private boolean needsActivityPermission() {
+        android.content.pm.PackageManager pm=a.getPackageManager();
+        try {
+            android.content.pm.PackageInfo app=pm.getPackageInfo(SHEALTH,android.content.pm.PackageManager.GET_PERMISSIONS);
+            String permission=android.Manifest.permission.ACTIVITY_RECOGNITION;
+            return app.applicationInfo!=null && app.applicationInfo.enabled && app.requestedPermissions!=null
+                    && java.util.Arrays.asList(app.requestedPermissions).contains(permission)
+                    && pm.checkPermission(permission,SHEALTH)!=android.content.pm.PackageManager.PERMISSION_GRANTED;
+        } catch (android.content.pm.PackageManager.NameNotFoundException | SecurityException e) {
+            return false;
+        }
+    }
     private String t(String key) {
         return QaLocale.get(a.getResources().getConfiguration().getLocales().get(0), key);
     }
@@ -83,6 +101,21 @@ final class DeviceSettingsPage {
             row.setStateDescription(sub);
         }
         row.setOnClickListener(v->{
+            if(id==23){
+                tappedRow=null;
+                gamePause.performClick();
+                return;
+            }
+            if(id==22){
+                tappedRow=null;
+                try {
+                    a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.fromParts("package",SHEALTH,null)));
+                } catch(android.content.ActivityNotFoundException | SecurityException e) {
+                    Toast.makeText(a,compatibility.unavailable(),Toast.LENGTH_SHORT).show();
+                }
+                return;
+            }
             if(id==17){
                 if(frames==null||!frames.isOpen()){
                     frames=new DeviceSettingsPage(a,compatibility,action);
@@ -106,6 +139,13 @@ final class DeviceSettingsPage {
                 if(dex!=null)dex.toggleFromRow();
                 tappedRow=null;return;
             }
+            if(id==21){
+                if(classic!=null)classic.toggleFromRow();
+                tappedRow=null;return;
+            }
+            if(id==19){KernelPanel.message(a,name,BatteryHealth.hint(a),a.getString(android.R.string.ok),null);tappedRow=null;return;}
+            if(id==18){monitor.open();tappedRow=null;return;}
+            if(id==20){pass.open();tappedRow=null;return;}
             if(id==4){smart.query(v,null);tappedRow=null;return;}
             if(id==9){PatchView.start(a,()->{});tappedRow=null;return;}
             if(id==8){panel.show(this,v,false);tappedRow=null;return;}
@@ -122,6 +162,9 @@ final class DeviceSettingsPage {
                 p.setColor(tint);c.drawRoundRect(0,0,40,40,14,14,p);p.setColor(Color.WHITE);
                 p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
                 switch(id){
+                    case 22:
+                        c.drawLine(7,21,14,21,p);c.drawLine(14,21,18,12,p);
+                        c.drawLine(18,12,23,29,p);c.drawLine(23,29,27,21,p);c.drawLine(27,21,33,21,p);break;
                     case 17:
                         c.drawRoundRect(8,10,32,30,4,4,p);
                         c.drawLine(14,25,14,19,p);c.drawLine(20,25,20,15,p);
@@ -153,7 +196,14 @@ final class DeviceSettingsPage {
                     case 4:
                     case 8:
                     case 7:
+                    case 18:
                         c.drawRoundRect(9,11,31,27,3,3,p);c.drawLine(16,31,24,31,p);c.drawLine(20,27,20,31,p);break;
+                    case 21:
+                        c.drawRoundRect(8,11,32,29,3,3,p);c.drawLine(8,25,32,25,p);
+                        c.drawLine(12,15,12,16,p);c.drawLine(12,20,12,21,p);break;
+                    case 23:
+                    case 19:
+                        c.drawRoundRect(9,14,29,26,3,3,p);c.drawLine(32,18,32,22,p);c.drawLine(14,18,14,22,p);c.drawLine(19,18,19,22,p);break;
                     case 5:
                         c.drawRoundRect(10,10,30,30,4,4,p);c.drawCircle(24,16,2,p);
                         c.drawLine(11,25,17,19,p);c.drawLine(17,19,27,29,p);break;
@@ -168,21 +218,43 @@ final class DeviceSettingsPage {
         LinearLayout label=box(true);label.setPadding(dp(15),0,dp(9),0);
         label.addView(type(name,17,limited?muted:ink,true));TextView summary=type(sub,13,muted,false);
         if (id==4) smart=new SmartPanel(a,this,summary);
+        if (id==18) monitor=new MonitorPanel(a,this,summary);
+        if (id==20) pass=new SamsungPassPanel(a,summary);
         if(id>=11 && id<11+regions.length)regions[id-11]=new RegionPicker(a,this,summary,RegionPicker.Field.values()[id-11]);
         if (id==6) memorySummary=summary;
         if (id==8) panel.bind(summary);
         
         summary.setPadding(0,dp(5),0,0);label.addView(summary);
         row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-        if(id==10 && !limited){
+        if(id==23){
+            gamePause=new Switch(a);
+            gamePause.setContentDescription(name);
+            gamePause.setChecked(android.provider.Settings.System.getInt(a.getContentResolver(),PAUSE_KEY,0)==1);
+            gamePause.setOnClickListener(v->{
+                boolean requested=gamePause.isChecked();
+                try{
+                    if(android.provider.Settings.System.putInt(a.getContentResolver(),PAUSE_KEY,requested?1:0)
+                            && android.provider.Settings.System.getInt(a.getContentResolver(),PAUSE_KEY,0)==(requested?1:0))return;
+                }catch(SecurityException | IllegalArgumentException denied){}
+                gamePause.setChecked(!requested);
+                Toast.makeText(a,compatibility.unavailable(),Toast.LENGTH_SHORT).show();
+            });
+            row.addView(gamePause,lp(-2,-2));
+        }else if(id==10 && !limited){
             Switch sw=new Switch(a);
             sw.setFocusable(false);
             dex=new DexPanel(a,this,summary,sw);
+            row.addView(sw,lp(-2,-2));
+        }else if(id==21){
+            Switch sw=new Switch(a);
+            sw.setFocusable(false);
+            classic=new ClassicDexPanel(a,this,summary,sw);
             row.addView(sw,lp(-2,-2));
         }else{
             TextView arrow=type(limited?"ⓘ":"›",limited?19:24,muted,false);arrow.setImportantForAccessibility(2);row.addView(arrow);
         }
         group.addView(row,lp(-1,-2));
+        if(id==21)classic.addSizes(group);
     }
     DeviceSettingsPage(Activity activity,KernelCompatibility compatibility,Action event){
         this.compatibility=compatibility;
@@ -198,12 +270,14 @@ final class DeviceSettingsPage {
     void close(){closeChildren();if(page.isShowing())page.dismiss();}
     private void closeChildren(){
         closeMenu();
+        if(monitor!=null)monitor.dismiss();
         if(frames!=null){frames.close();frames=null;panel.refresh();}
         if(face!=null){face.dismiss();face=null;}
         if(regionPage!=null){regionPage.close();regionPage=null;}
         for(RegionPicker r:regions)if(r!=null)r.dismiss();
     }
     boolean isOpen(){return page.isShowing();}
+    void homeReturned(){if(classic!=null&&isOpen())classic.returned();}
     void refresh(String mem, Boolean ignored){
         if(memorySummary!=null) memorySummary.setText(mem);
     }
@@ -300,16 +374,45 @@ final class DeviceSettingsPage {
             "Smart View · 무선 DeX","Smart View · Wireless DeX","Smart View・ワイヤレス DeX",
             "Smart View · 无线 DeX","Smart View · 無線 DeX","Smart View · DeX không dây","Smart View · Беспроводной DeX"),
             SmartViewWaitUi.status(a));
+        if(owner)item(18,0xff2f6f9f,MonitorPanel.title(a),"");
         if(owner)item(10,0xff5265ca,DexModeActivity.label(a),DexModeActivity.reboot(a));
+        if(owner)item(21,0xff4a57c4,ClassicDexPanel.title(a),ClassicDexPanel.hint(a));
         if(owner)item(5,0xffcf5175,t("photo"),t("photo_hint"));
         heading(t("performance"));
+        if(owner){
+            java.util.Locale l=a.getResources().getConfiguration().getLocales().get(0);
+            item(23,0xff187567,QaLocale.text(l,"게임 중 충전 일시정지","Pause charging while gaming",
+                "ゲーム中に充電を一時停止","玩游戏时暂停充电","遊戲時暫停充電","Tạm dừng sạc khi chơi game","Приостановить зарядку во время игры"),
+                QaLocale.text(l,"PD PPS 충전기 연결 시 배터리가 20% 이상이면 게임을 하는 동안 충전을 멈춥니다. 배터리 보호 설정은 유지됩니다.",
+                "With a PD PPS charger and at least 20% battery, pause charging while a game is active. Battery protection stays on.",
+                "PD PPS 充電器接続時、残量が20%以上ならゲーム中は充電を停止します。バッテリー保護の設定は維持されます。",
+                "连接 PD PPS 充电器且电量至少为 20% 时，游戏期间暂停充电。保留电池保护设置。",
+                "接上 PD PPS 充電器且電量至少為 20% 時，遊戲期間暫停充電。保留電池保護設定。",
+                "Khi dùng bộ sạc PD PPS và pin từ 20%, tạm dừng sạc trong lúc chơi. Giữ cài đặt bảo vệ pin.",
+                "С зарядным устройством PD PPS при заряде от 20% зарядка приостанавливается на время игры. Настройки защиты батареи сохраняются."));
+        }
         if(owner)item(17,0xff3065ca,frameText(0),frameText(1));
         item(6,0xff3e8e62,t("memory"),mem);
+        int health=BatteryHealth.percent(a);
+        if(health>0)item(19,0xff2f8f5b,BatteryHealth.title(a),health+"%");
+        if(owner)item(20,0xff5a6b8c,SamsungPassPanel.title(a),"");
+        if(owner && needsActivityPermission()){
+            java.util.Locale l=a.getResources().getConfiguration().getLocales().get(0);
+            item(22,0xff207f68,QaLocale.text(l,"삼성 헬스","Samsung Health","Samsung Health","三星健康","Samsung Health","Samsung Health","Samsung Health"),
+                QaLocale.text(l,"걸음 수 측정 중 앱이 종료되면 권한에서 신체 활동을 허용하세요.",
+                    "If step tracking stops the app, allow Physical activity under Permissions.",
+                    "歩数の計測中にアプリが終了する場合は、権限で身体活動を許可してください。",
+                    "若计步时应用退出，请在权限中允许身体活动。",
+                    "若計步時應用程式關閉，請在權限中允許身體活動。",
+                    "Nếu ứng dụng đóng khi đếm bước, hãy cho phép Hoạt động thể chất trong Quyền.",
+                    "Если приложение закрывается при подсчёте шагов, разрешите физическую активность в настройках доступа."));
+        }
         heading(PatchView.t(a,"pv_section"));
         item(9,0xff3464bf,PatchView.t(a,"pv_title"),PatchView.t(a,"pv_hint"));
         display(scroll,w);
         smart.query(null,null);
         if(dex!=null)dex.query(null);
+        if(classic!=null)classic.query();
     }
     private String frameText(int id){
         return FrameLabels.get(a,id);

@@ -42,7 +42,7 @@ final class RomQueue {
     }
 
     static synchronized void requireClear(File dir)throws IOException{
-        checkQueue(directory(dir),null);
+        checkQueue(directory(dir));
     }
 
     static synchronized File stage(File dir, File part, String zipName, String sha, long size)
@@ -83,20 +83,35 @@ final class RomQueue {
         File deferred = ready(dir,name);
         Path root = directory(dir);
         Path active = root.resolve(name);
-        if (attributes(active)==null) {
-            Path cached=root.resolve(deferred.getName());
-            if (attributes(cached)==null) return null;
-            checkQueue(root,null);
-            try { verify(cached,sha,size); }
-            catch (Integrity stale) { return null; } // stage() preserves an outdated file
-            checkQueue(root,null);
-            return deferred;
+        Path cached = root.resolve(deferred.getName());
+        checkQueue(root);
+        if (attributes(active) != null) {
+            boolean good = true;
+            try { verify(active,sha,size); }
+            catch (Integrity damaged) {
+                // A broken copy with the official name. Keep it, but out of the way of the real one.
+                good = false;
+                setAside(active,".damaged-");
+            }
+            if (good) {
+                if (attributes(cached) != null) {
+                    try {
+                        verify(cached,sha,size);
+                        Files.delete(active); // The same bytes are already staged.
+                        return deferred;
+                    } catch (Integrity stale) { setAside(cached,".saved-"); }
+                }
+                rename(active,cached);
+                return deferred;
+            }
         }
-        checkQueue(root,active);
-        verify(active,sha,size);
-        checkQueue(root,active);
-        rename(active,root.resolve(deferred.getName()));
+        if (attributes(cached)==null) return null;
+        try { verify(cached,sha,size); }
+        catch (Integrity stale) { return null; } // stage() preserves an outdated file
         return deferred;
+    }
+    private static void setAside(Path file,String mark) throws IOException {
+        rename(file, file.resolveSibling(file.getFileName() + mark + UUID.randomUUID()));
     }
 
     static synchronized void defer(File dir, File zip) throws IOException {
@@ -134,8 +149,8 @@ final class RomQueue {
         return entry;
     }
 
-    private static void checkQueue(Path directory, Path allowed) throws IOException {
-        checkEntries(directory, allowed);
+    private static void checkQueue(Path directory) throws IOException {
+        checkEntries(directory);
         Path parent = directory.getParent();
         if (parent == null || !"OTA".equalsIgnoreCase(directory.getFileName().toString())) return;
         for (String name : new String[]{"OTA", "ota", "Ota"}) {
@@ -144,16 +159,16 @@ final class RomQueue {
             BasicFileAttributes entry = attributes(alias);
             if (entry == null) continue;
             if (!entry.isDirectory()) throw new IOException("Unsafe ROM queue path");
-            if (!Files.isSameFile(directory, alias)) checkEntries(alias, null);
+            if (!Files.isSameFile(directory, alias)) checkEntries(alias);
         }
     }
 
-    private static void checkEntries(Path directory, Path allowed) throws IOException {
+    // Other ZIPs in the folder are not an operation. The boot scan installs only what the project signed.
+    private static void checkEntries(Path directory) throws IOException {
         try (DirectoryStream<Path> entries = Files.newDirectoryStream(directory)) {
             for (Path candidate : entries) {
                 String name = candidate.getFileName().toString().toLowerCase(Locale.ROOT);
-                if ("rollback".equals(name) || (name.endsWith(".zip") && !candidate.equals(allowed)))
-                    throw new Conflict("A ROM installation or rollback is already queued");
+                if ("rollback".equals(name)) throw new Conflict("A complete rollback is already queued");
             }
         }
     }
@@ -176,12 +191,12 @@ final class RomQueue {
     }
     static synchronized void checkRestore(File dir,File staged,String hash,long size)throws IOException{
         Path root=directory(dir);
-        checkQueue(root,null);
+        checkQueue(root);
         if(staged!=null){
             Path file=child(root,staged);
             if(!staged.getName().endsWith(".zip.ready"))throw new Conflict("Expected a staged package");
             verify(file,hash,size);
-            checkQueue(root,null);
+            checkQueue(root);
         }
     }
 

@@ -322,7 +322,7 @@ public final class AutoLogService extends Service {
             if(!AutoLog.live(this,g)||!session.equals(g))return;
             outbound=queue.outbound(AutoLog.clock(this));
         }
-        boolean older=false;
+        int compat=COMPAT_CURRENT;
         for(File file:outbound){
             try{
                 AutoLogQueue.Packet packet;
@@ -331,17 +331,9 @@ public final class AutoLogService extends Service {
                     if(!file.isFile())continue;
                     try{packet=queue.read(file);}catch(IOException invalid){file.delete();continue;}
                 }
-                boolean delivered;
-                try{
-                    if(older)packet=queue.read(file,true);
-                    delivered=AutoLogTransport.send(this,g,packet);
-                }catch(IOException refused){
-                    // An older relay refuses the whole batch for one unknown counter. Ask again without them.
-                    String code=String.valueOf(refused.getMessage());
-                    if(older||!code.equals("http_400")&&!code.equals("http_409"))throw refused;
-                    delivered=AutoLogTransport.send(this,g,queue.read(file,true));
-                    older=true;
-                }
+                AutoLogQueue.SendResult result=queue.sendWithCompat(file,packet,compat,p->AutoLogTransport.send(this,g,p));
+                compat=result.compat;
+                boolean delivered=result.delivered;
                 if(!delivered){
                     android.util.Log.w("TbAutoLog","upload ack_mismatch");
                     continue;

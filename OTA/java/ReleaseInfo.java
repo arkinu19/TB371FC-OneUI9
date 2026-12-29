@@ -1,8 +1,8 @@
 package com.idm.fotaagent.enabler.ui.userinit;
 // Generated from release.json and verified payloads by release_build.py.
 final class ReleaseInfo {
-    static final int CODE=33;
-    static final String NAME="R12.1", MAJOR="R12";
+    static final int CODE=39;
+    static final String NAME="R14.2", MAJOR="R14";
     static final String LABEL=NAME+" v"+CODE;
     static final String MARKER="# TB371FC-"+NAME+"-v"+CODE+" ";
     static final String TEST_PREFIX="TEST-DISPLAY/1 TB371FC "+NAME+" ";

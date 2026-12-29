@@ -129,8 +129,10 @@ final class AdaptiveDiagnosticOutput {
         Set<String> ids=new HashSet<>();
         for(OtaPatchCatalogCore.Part component:OtaPatchCatalogCore.Part.values())ids.add(component.id);
         ids.add("ota_active_apk");ids.add("qa05_wake");ids.add("qa05_pen");ids.add("r11_pen");ids.add("r11_wake");
+        ids.add("r14_game_manager");ids.add("r14_wakeup_keylayout");ids.add("r14_hdcp_client");ids.add("r14_camera_dl_interface");
+        for(String[] file:R14Files.ALL)ids.add(file[0]);
         JSONArray list=raw.optJSONArray("items");
-        if(list!=null)for(int i=0;i<list.length()&&i<3+OtaPatchCatalogCore.Part.values().length;i++){
+        if(list!=null)for(int i=0;i<list.length()&&i<OtaPatchCatalogDevice.MAX_ITEMS;i++){
             JSONObject row=list.optJSONObject(i);if(row==null)continue;
             String id=row.optString("id");
             String key=null;for(String known:ids)if(known.equals(id)){key=known;break;}
@@ -155,7 +157,7 @@ final class AdaptiveDiagnosticOutput {
         int sdk=boundedInt(raw.opt("sdk"),31,60,-1);
         if(sdk>=0)LocalDiagnosticSnapshot.put(out,"sdk",sdk);
         for(String b:new String[]{"kernel_optimized","device_catalog_match","ota_package_signer_expected","ota_process_has_diag_qa",
-          "ota_running_source_matches_package_manager","ota_package_has_splits","audio_outputs_are_availability_only"}){
+          "ota_running_source_matches_package_manager","ota_package_has_splits","audio_outputs_are_availability_only","extra_restart_needed"}){
             Object v=raw.opt(b);if(v instanceof Boolean)LocalDiagnosticSnapshot.put(out,b,v);
         }
         LocalDiagnosticSnapshot.put(out,"ota_process_executable",fixed(raw.optString("ota_process_executable"),

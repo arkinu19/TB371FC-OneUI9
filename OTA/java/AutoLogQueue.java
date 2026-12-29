@@ -145,7 +145,7 @@ final class AutoLogQueue {
             active=new File(dir,second+"-"+group+"-"+random()+suffix);
             if(!active.getName().matches(FORMAT))throw new IOException("time");
         }
-        // Fixed minimum separation in the sampler; split unusually busy windows before the 480-row bound.
+        // Reserve a second row per sample for legacy cause records.
         int lines=0;
         if(active.exists()){
             try(BufferedInputStream in=new BufferedInputStream(new FileInputStream(active))){
@@ -153,21 +153,67 @@ final class AutoLogQueue {
                 while((n=in.read(b))>0)for(int i=0;i<n;i++)if(b[i]=='\n')lines++;
             }
         }
-        if(lines>=480){
+        String row=second+" "+encode(fields)+"\n";
+        byte[] rowBytes=row.getBytes(StandardCharsets.US_ASCII);
+        if(lines>=(app>=900000135?240:480)||(active.exists()&&active.length()>0&&active.length()+rowBytes.length>315000)){
             seal(active);
             active=new File(dir,second+"-"+group+"-"+random()+suffix);
         }
         lastFile=active.getName();
-        String row=second+" "+encode(fields)+"\n";
-        try(FileOutputStream out=new FileOutputStream(active,true)){out.write(row.getBytes(StandardCharsets.US_ASCII));}
+        try(FileOutputStream out=new FileOutputStream(active,true)){out.write(rowBytes);}
     }
     static final class Packet {
         final String id;
         final byte[] data;
         Packet(String id,byte[] data){this.id=id;this.data=data;}
     }
-    Packet read(File file)throws IOException{return read(file,false);}
-    Packet read(File file,boolean older)throws IOException{
+    interface PacketSender {
+        boolean send(Packet packet)throws Exception;
+    }
+    static final class SendResult {
+        final boolean delivered;
+        final int compat;
+        SendResult(boolean delivered,int compat){this.delivered=delivered;this.compat=compat;}
+    }
+    private static boolean isCompatRefusal(IOException refused){
+        String code=String.valueOf(refused.getMessage());
+        return code.equals("http_400")||code.equals("http_409");
+    }
+    SendResult sendWithCompat(File file,Packet initial,int compat,PacketSender sender)throws Exception{
+        Packet current=compat==COMPAT_CURRENT?initial:read(file,compat);
+        try{
+            return new SendResult(sender.send(current),compat);
+        }catch(IOException refused){
+            if(!isCompatRefusal(refused))throw refused;
+            Packet last=current;
+            for(int next=compat+1;next<=COMPAT_PRE091;next++){
+                Packet downgraded;
+                try{downgraded=read(file,next);}catch(IOException empty){throw refused;}
+                if(Arrays.equals(last.data,downgraded.data))continue;
+                last=downgraded;
+                try{
+                    return new SendResult(sender.send(downgraded),next);
+                }catch(IOException again){
+                    refused=again;
+                    if(!isCompatRefusal(again))throw again;
+                }
+            }
+            throw refused;
+        }
+    }
+    private static void appendSample(StringBuilder rows,long dt,Map<String,Integer> values){
+        rows.append('[').append(dt).append(",{");
+        int pos=0;
+        for(Map.Entry<String,Integer> entry:values.entrySet()){
+            if(pos++>0)rows.append(',');
+            rows.append('"').append(entry.getKey()).append("\":").append(entry.getValue());
+        }
+        rows.append("}]");
+    }
+    Packet read(File file)throws IOException{return read(file,COMPAT_CURRENT);}
+    Packet read(File file,boolean older)throws IOException{return read(file,older?COMPAT_PRE091:COMPAT_CURRENT);}
+    Packet read(File file,int compat)throws IOException{
+        if(compat<COMPAT_CURRENT||compat>COMPAT_PRE091)throw new IOException("compat");
         if(!file.getParentFile().equals(dir)||!file.getName().matches(FORMAT)||!file.getName().endsWith(".ready")
             ||file.length()>470000L)throw new IOException("batch");
         String[] h=file.getName().replace(".ready","").split("-");
@@ -182,17 +228,23 @@ final class AutoLogQueue {
                 if(dt<span||dt>=86400)continue;
                 Map<String,Integer> values;
                 try{values=parse(line.substring(11),63);}catch(IOException invalid){continue;}
-                if(older)AutoLogData.older(values);
+                if(compat!=COMPAT_CURRENT){
+                    Map<String,Integer> causes=AutoLogData.legacyRom(values,compat);
+                    AutoLogData.compat(values,compat);
+                    if(!causes.isEmpty()){
+                        // Distinguish a standalone cause from a cause paired with an ordinary
+                        // sample at the same second, including signed scope 1 and 2 samples.
+                        causes.put("x13",values.isEmpty()?0:1);
+                        if(++size>480)throw new IOException("rows");
+                        if(size>1)rows.append(',');
+                        appendSample(rows,dt,causes);
+                        span=dt;
+                    }
+                }
                 if(values.isEmpty())continue;
                 if(++size>480)throw new IOException("rows");
                 if(size>1)rows.append(',');
-                rows.append('[').append(dt).append(",{");
-                int pos=0;
-                for(Map.Entry<String,Integer> entry:values.entrySet()){
-                    if(pos++>0)rows.append(',');
-                    rows.append('"').append(entry.getKey()).append("\":").append(entry.getValue());
-                }
-                rows.append("}]");
+                appendSample(rows,dt,values);
                 span=dt;
             }
         }

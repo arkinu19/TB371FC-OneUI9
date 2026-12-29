@@ -15,12 +15,16 @@ import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.security.MessageDigest;
 
-/** Read-only file comparison in current app's namespace, never a service or boot attestation. */
+/** Compare readable files here. The authenticated installer may hash its two fixed audio paths. */
 final class OtaPatchCatalogDevice {
-    static final long FILE_CAP=128L*1024*1024,SCAN_MS=10000;
-    // Operational value omitted from the public source.
-    private static final String CERT="",WAKE_CERT="",WAKE_SHA="";
+    static final long FILE_CAP=128L*1024*1024,APK_FILE_CAP=384L*1024*1024,SCAN_MS=10000,EXTENDED_SCAN_MS=60000;
+    // The measured R14 file catalog, signer digests and companion digests are omitted from the public source.
+    static final String[][] R14_PINS={};
+    static final int MAX_ITEMS=3+OtaPatchCatalogCore.Part.values().length+R14_PINS.length+R14Files.ALL.length+257;
+    private static final String CERT="";
+    private static final String WAKE_CERT="", WAKE_SHA="";
     static boolean target(){return "TB371FC".equalsIgnoreCase(Build.DEVICE);}
+    static boolean hasVerifiedLocalR14(){return local().catalog!=null;}
     private static OtaPatchCatalogSource.Ref local(){
         FileDescriptor fd=null;
         try{
@@ -40,11 +44,15 @@ final class OtaPatchCatalogDevice {
         OtaVersionIdentity current=OtaLocalVersion.read();
         boolean r11=ReleaseInfo.matches(current.code,current.name);
         OtaPatchCatalogSource.Ref ref;
+        OtaPatchCatalogCore localCatalog=null;
         if(!target()){
             ref=new OtaPatchCatalogSource.Ref("device_unsupported",null);
         }else{
             ref=online?OtaPatchCatalogSource.lookup(c,current):OtaPatchCatalogSource.cached(c,current);
-            if(ref.catalog==null&&r11)ref=local();
+            if(ref.catalog==null&&r11){
+                ref=local();
+                localCatalog=ref.catalog;
+            }
         }
         JSONObject out=new JSONObject();
         JSONArray rows=new JSONArray();
@@ -71,14 +79,42 @@ final class OtaPatchCatalogDevice {
         if(now.code!=current.code||!now.name.equals(current.name)){
             LocalDiagnosticSnapshot.put(out,"catalog","installation_changed");return out;
         }
-        long deadline=SystemClock.elapsedRealtime()+(extended?12000:SCAN_MS);
+        boolean r14Expected=r11&&R14Files.EXTRAS.length>0;
+        boolean r14Delta=false;
+        if(r14Expected){
+            if(localCatalog==null)localCatalog=local().catalog;
+            String expectedApk=ref.catalog.expected(OtaPatchCatalogCore.Part.OTA_SYSTEM_APK);
+            r14Delta=localCatalog!=null&&expectedApk!=null
+                &&expectedApk.equals(localCatalog.expected(OtaPatchCatalogCore.Part.OTA_SYSTEM_APK));
+            if(!r14Delta)LocalDiagnosticSnapshot.put(out,"catalog",localCatalog==null?"r11_invalid":"baseline_rejected");
+        }
+        long deadline=SystemClock.elapsedRealtime()+(extended?EXTENDED_SCAN_MS:45000);
         rows.put(active(c,ref.catalog.expected(OtaPatchCatalogCore.Part.OTA_SYSTEM_APK),deadline));
         for(OtaPatchCatalogCore.Part p:OtaPatchCatalogCore.Part.values()){
             String exp=ref.catalog.expected(p);
             if(exp==null)continue;
-            OtaPatchCatalogCore.Result measured=measure(p.path,exp,deadline);
+            long cap=p==OtaPatchCatalogCore.Part.OTA_SYSTEM_APK?APK_FILE_CAP:FILE_CAP;
+            OtaPatchCatalogCore.Result measured=measure(p.path,exp,deadline,cap);
+            if(r14Delta && measured==OtaPatchCatalogCore.Result.ACCESS_DENIED && SystemClock.elapsedRealtime()<deadline
+                && (p==OtaPatchCatalogCore.Part.DOLBY_EFFECTS_32||p==OtaPatchCatalogCore.Part.DOLBY_EFFECTS_64)){
+                String hash=installerRead(p==OtaPatchCatalogCore.Part.DOLBY_EFFECTS_64?"verify-effects64-v1":"verify-effects32-v1");
+                if(OtaPatchCatalogCore.isSha(hash)){
+                    rows.put(row(p.id,OtaPatchCatalogCore.compare(hash,exp),"installer_audio"));
+                    continue;
+                }
+            }
             rows.put(row(p.id,measured,"system_path"));
         }
+        boolean extraRestartNeeded=false;
+        if(r14Expected){
+            for(String[] pin:R14_PINS){
+                String expected=ref.catalog.extra(pin[0]);
+                rows.put(row(pin[0],r14Delta?measure(pin[1],expected!=null?expected:pin[2],deadline):
+                        OtaPatchCatalogCore.Result.NO_BASELINE,"system_path"));
+            }
+            extraRestartNeeded=addDetails(rows,deadline,r14Delta);
+        }
+        LocalDiagnosticSnapshot.put(out,"extra_restart_needed",extraRestartNeeded);
         if(r11){
             rows.put(companion(c,"r11_pen","com.tb371fc.pencompanion",CERT,
                 ReleaseInfo.PEN_SHA,deadline));
@@ -89,6 +125,7 @@ final class OtaPatchCatalogDevice {
         if(now.code!=current.code||!now.name.equals(current.name)){
             LocalDiagnosticSnapshot.put(out,"catalog","installation_changed");
             LocalDiagnosticSnapshot.put(out,"items",new JSONArray());
+            LocalDiagnosticSnapshot.put(out,"extra_restart_needed",false);
         }
         return out;
     }
@@ -106,6 +143,67 @@ final class OtaPatchCatalogDevice {
         catch(SecurityException e){result=OtaPatchCatalogCore.Result.ACCESS_DENIED;}
         catch(Exception ignored){}
         return row(id,result,"package_update");
+    }
+    private static boolean addDetails(JSONArray rows,long deadline,boolean verified){
+        String reply=verified?installerRead("verify-files-v1"):"";
+        java.util.HashMap<String,String> actual=new java.util.HashMap<>();
+        java.util.ArrayList<String[]> patches=new java.util.ArrayList<>();
+        boolean ok=reply.startsWith("R14\n");
+        if(ok)for(String line:reply.substring(4).split("\n")){
+            String[] f=line.split("\t",-1);
+            if("patch".equals(f[0])){
+                if(f.length==3&&!f[1].isEmpty())patches.add(f);
+                else ok=false;
+            }else if(f.length!=2||f[1].isEmpty()||actual.put(f[0],f[1])!=null)ok=false;
+        }
+        boolean baked="native".equals(actual.get("storage"));
+        ok=ok&&(baked||"overlay".equals(actual.get("storage")))
+                &&("yes".equals(actual.get("restart"))||"no".equals(actual.get("restart")));
+        for(String[] f:R14Files.ALL){
+            String id=f[0],observed=actual.get(id);
+            boolean model="model".equals(f[5]),voice="voice".equals(f[5]);
+            if(voice&&observed==null)continue;
+            if(observed==null)ok=false;
+            String want=model&&baked?f[4]:f[2];
+            OtaPatchCatalogCore.Result result;
+            if(!verified){
+                result=OtaPatchCatalogCore.Result.NO_BASELINE;
+            }else if(OtaPatchCatalogCore.isSha(observed)){
+                result=OtaPatchCatalogCore.compare(observed,want);
+                if("overlay".equals(f[5])&&baked&&observed.equals(f[4]))result=OtaPatchCatalogCore.Result.MATCH;
+            }else{
+                result=measureAny(model&&baked?f[3]:f[1],want,baked?f[4]:"",deadline,FILE_CAP);
+            }
+
+            JSONObject report=row(id,result,"system_path");
+            LocalDiagnosticSnapshot.put(report,"display_file",new java.io.File(f[1]).getName());
+            rows.put(report);
+        }
+        if(verified&&!ok)rows.put(row("individual",OtaPatchCatalogCore.Result.READ_FAILED,"system_path"));
+        for(String[] f:patches){
+            OtaPatchCatalogCore.Result result;
+            try{result=OtaPatchCatalogCore.Result.valueOf(f[2].toUpperCase(java.util.Locale.ROOT));}
+            catch(Exception ignored){result=OtaPatchCatalogCore.Result.READ_FAILED;}
+            JSONObject item=row("individual",result,"system_path");
+            LocalDiagnosticSnapshot.put(item,"display_file",f[1]);
+            rows.put(item);
+        }
+        return ok&&"yes".equals(actual.get("restart"));
+    }
+    static String selinuxMode(){
+        try(FileInputStream in=new FileInputStream("/sys/fs/selinux/enforce")){
+            int value=in.read();
+            if(in.read()==-1){
+                if(value=='1')return "Enforcing";
+                if(value=='0')return "Permissive";
+            }
+        }catch(Exception ignored){}
+        String s=installerRead("verify-selinux-v1");
+        return "Enforcing".equals(s)||"Permissive".equals(s)||"Disabled".equals(s)?s:"";
+    }
+    static String installerRead(String request){
+        // The privileged service exchange is omitted from the public source.
+        return "";
     }
     private static JSONObject row(String id,OtaPatchCatalogCore.Result result,String origin){
         JSONObject r=new JSONObject();
@@ -129,30 +227,39 @@ final class OtaPatchCatalogDevice {
                 result=OtaPatchCatalogCore.Result.SIGNER_DIFF;
             }else if(path==null||!path.equals(c.getApplicationInfo().sourceDir)){
                 result=OtaPatchCatalogCore.Result.CHANGED;
-            }else if(!"not_observed".equals(origin)){result=measure(path,expected,deadline);}
+            }else if(!"not_observed".equals(origin)){result=measure(path,expected,deadline,APK_FILE_CAP);}
         }catch(SecurityException denied){result=OtaPatchCatalogCore.Result.ACCESS_DENIED;}
         catch(Exception ignored){}
         return row(OtaPatchCatalogCore.ACTIVE,result,origin);
     }
     private static OtaPatchCatalogCore.Result measure(String fixedPath,String expected,long deadline){
+        return measure(fixedPath,expected,deadline,FILE_CAP);
+    }
+    private static OtaPatchCatalogCore.Result measure(String fixedPath,String expected,long deadline,long cap){
+        return measureAny(fixedPath,expected,"",deadline,cap);
+    }
+    static OtaPatchCatalogCore.Result measureAny(String fixedPath,String expected,String altExpected,long deadline,long cap){
         if(expected==null)return OtaPatchCatalogCore.Result.NO_BASELINE;
-        if(SystemClock.elapsedRealtime()>=deadline)return OtaPatchCatalogCore.Result.READ_LIMIT;
+        if(cap<1||cap>APK_FILE_CAP||SystemClock.elapsedRealtime()>=deadline)return OtaPatchCatalogCore.Result.READ_LIMIT;
         FileDescriptor fd=null;
         try{
             fd=Os.open(fixedPath,OsConstants.O_RDONLY|OsConstants.O_CLOEXEC|OsConstants.O_NOFOLLOW|OsConstants.O_NONBLOCK,0);
             try(FileInputStream input=new FileInputStream(fd)){
                 StructStat a=Os.fstat(fd);
                 if(!OsConstants.S_ISREG(a.st_mode)||a.st_size<1)return OtaPatchCatalogCore.Result.READ_FAILED;
-                if(a.st_size>FILE_CAP)return OtaPatchCatalogCore.Result.READ_LIMIT;
-                long read=0;int n;byte[] buffer=new byte[32768];MessageDigest h=MessageDigest.getInstance("SHA-256");
+                if(a.st_size>cap)return OtaPatchCatalogCore.Result.READ_LIMIT;
+                long read=0;int n;byte[] buffer=new byte[65536];MessageDigest h=MessageDigest.getInstance("SHA-256");
                 while((n=input.read(buffer))>=0){
                     read+=n;
-                    if(read>FILE_CAP||SystemClock.elapsedRealtime()>=deadline)return OtaPatchCatalogCore.Result.READ_LIMIT;
+                    if(read>cap||SystemClock.elapsedRealtime()>=deadline)return OtaPatchCatalogCore.Result.READ_LIMIT;
                     h.update(buffer,0,n);
                 }
                 if(read!=a.st_size||!same(a,Os.fstat(fd))||!same(a,Os.lstat(fixedPath)))
                     return OtaPatchCatalogCore.Result.CHANGED;
-                return OtaPatchCatalogCore.compare(OtaPatchCatalogCore.hex(h.digest()),expected);
+                String measured=OtaPatchCatalogCore.hex(h.digest());
+                OtaPatchCatalogCore.Result primary=OtaPatchCatalogCore.compare(measured,expected);
+                if(primary==OtaPatchCatalogCore.Result.MATCH||altExpected==null||altExpected.isEmpty())return primary;
+                return OtaPatchCatalogCore.compare(measured,altExpected);
             }
         }catch(ErrnoException e){
             if(e.errno==OsConstants.ENOENT||e.errno==OsConstants.ENOTDIR)return OtaPatchCatalogCore.Result.MISSING;

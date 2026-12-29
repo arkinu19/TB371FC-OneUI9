@@ -17,10 +17,7 @@ final class KernelIdentity {
         wakeSupported=supportsWake(image);
     }
     static boolean supportsWake(KernelBundle.Image im){
-        if(im==null||"no".equals(im.wake))return false;
-        if(FactoryChain.romWake(im))return true;
-        // Build-specific image digests are omitted from the public source.
-        return false;
+        return im!=null && (im.wakeSupported||im.moduleCode>0);
     }
     boolean optimized(){
         return image!=null && ("ksunext".equals(image.variant)||"nonroot".equals(image.variant));

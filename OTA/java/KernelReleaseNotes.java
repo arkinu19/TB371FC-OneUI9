@@ -11,10 +11,10 @@ import java.util.*;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.*;
 
-/** Presentation only: never supplies a URL, digest, compatibility rule or installer argument. */
+/** Presentation only. Links in the notes never supply an installer target or compatibility rule. */
 final class KernelReleaseNotes {
 
-    private static final int LIMIT=96*1024;
+    private static final int LIMIT=KernelBundle.LIST_CAP;
     private static final Set<String> LOCALES=Set.of("ko","en","ja","zh-CN","zh-TW","vi","ru");
     private static final Set<String> VARIANTS=Set.of("stock","nonroot","ksu","ksunext");
     static final KernelReleaseNotes EMPTY=new KernelReleaseNotes(Collections.emptyMap(),Collections.emptyList());
@@ -25,36 +25,20 @@ final class KernelReleaseNotes {
     static void prime(Context c){
         if(visible==null)visible=load(c,false);
     }
-    static boolean lz4Series(String series){
-        if(series==null||!series.matches("v[1-9][0-9]{0,4}([.][0-9]{1,4}){0,2}"))return false;
-        int dot=series.indexOf('.');
-        return Integer.parseInt(series.substring(1,dot<0?series.length():dot))>=4;
-    }
-
     static boolean lz4Eligible(KernelBundle.Image image,String running){
         return image!=null && !"revoked".equals(image.status) && image.matchesVersion(running)
-            && ("ksunext".equals(image.variant)||"nonroot".equals(image.variant))
-            && lz4Series(displaySeries(image.variant,image.build));
+            && image.lz4;
+    }
+
+    static String displaySeries(KernelBundle.Image image){
+        if(image==null)return "";
+        if(image.series!=null&&!image.series.isEmpty())return image.series;
+        return displaySeries(image.variant,image.build);
     }
 
     static String displaySeries(String variant,int build){
-        // Public OTA generations 2–4 and the v4 validation/rebuild pairs.
-        if("nonroot".equals(variant)){
-            switch(build){
-                case 18:return "v1";
-                case 21:return "v2";
-                case 27:return "v3";
-                case 47:case 49:return "v4";
-            }
-        }
-        if("ksunext".equals(variant)){
-            switch(build){
-                case 17:return "v1";
-                case 22:return "v2";
-                case 26:return "v3";
-                case 46:case 48:return "v4";
-            }
-        }
+        String signed=KernelBundle.series(variant,build);
+        if(signed!=null&&!signed.isEmpty())return signed;
         KernelReleaseNotes notes=visible;
         if(notes!=null)for(Release r:notes.entries){
             if(!Integer.valueOf(build).equals(r.builds.get(variant)))continue;
@@ -116,7 +100,7 @@ final class KernelReleaseNotes {
             int type=Character.getType(cp);
             need((multi&&cp=='\n')||(type!=Character.CONTROL&&type!=Character.FORMAT&&type!=Character.SURROGATE));
         }
-        // Never interpret this display text as markup or a link.
+        // Keep source text intact. Only the presentation layer can make a web link clickable.
         return s.trim();
     }
     private static Map<String,String> locales(JSONObject o,int max,boolean multi)throws Exception{
@@ -140,7 +124,7 @@ final class KernelReleaseNotes {
         for(Iterator<String> i=desc.keys();i.hasNext();){
             String key=i.next();descriptions.put(key,locales(desc.getJSONObject(key),160,false));
         }
-        JSONArray rows=o.getJSONArray("releases");need(rows.length()<=80);
+        JSONArray rows=o.getJSONArray("releases");need(rows.length()<=5000);
         Set<String> seen=new HashSet<>();
         List<Release> releases=new ArrayList<>();
         for(int n=0;n<rows.length();n++){
@@ -159,7 +143,7 @@ final class KernelReleaseNotes {
                 builds.put(key,(Integer)v);
             }
             releases.add(new Release(id,instant,locales(row.getJSONObject("title"),144,false),
-                locales(row.getJSONObject("notes"),1800,true),builds));
+                locales(row.getJSONObject("notes"),20000,true),builds));
         }
         releases.sort(Comparator.<Release,Instant>comparing(x->x.published).reversed().thenComparing(x->x.id));
         return new KernelReleaseNotes(descriptions,releases);
@@ -172,7 +156,32 @@ final class KernelReleaseNotes {
             return out.toByteArray();
         }
     }
+    // Bundled notes are for display only. They must not block refreshing older public
+    // history before the bundled build has been published or populate the network cache.
+    static KernelReleaseNotes merge(KernelReleaseNotes online,KernelReleaseNotes local){
+        if(local.entries.isEmpty())return online;
+        List<Release> all=new ArrayList<>(online.entries);
+        Set<String> ids=new HashSet<>(),builds=new HashSet<>();
+        for(Release row:online.entries){
+            ids.add(row.id);
+            row.builds.forEach((variant,number)->builds.add(variant+"#"+number));
+        }
+        for(Release row:local.entries){
+            if(ids.contains(row.id)||row.builds.entrySet().stream()
+                    .allMatch(e->builds.contains(e.getKey()+"#"+e.getValue())))continue;
+            all.add(row);
+        }
+        all.sort(Comparator.<Release,Instant>comparing(x->x.published).reversed().thenComparing(x->x.id));
+        return new KernelReleaseNotes(online.descriptions.isEmpty()?local.descriptions:online.descriptions,all);
+    }
     static KernelReleaseNotes load(Context c,boolean refresh){
+        KernelReleaseNotes local=EMPTY;
+        try{local=parse(read(c.getAssets().open("kernel-history.json")));}catch(Exception missing){/* older clients */}
+        KernelReleaseNotes result=merge(publicNotes(c,refresh),local);
+        visible=result;
+        return result;
+    }
+    private static KernelReleaseNotes publicNotes(Context c,boolean refresh){
         File cache=new File(c.getNoBackupFilesDir(),"kernel-notes-display-r10.json");
         KernelReleaseNotes bundled;
         bundled=EMPTY;
@@ -180,7 +189,7 @@ final class KernelReleaseNotes {
             KernelReleaseNotes cached=parse(read(new FileInputStream(cache)));
             if(!cached.entries.isEmpty()&&(bundled.entries.isEmpty()||!cached.entries.get(0).published.isBefore(bundled.entries.get(0).published)))bundled=cached;
         }catch(Exception invalid){/* ignore invalid cached labels */}
-        if(refresh){
+        if(refresh && !KernelIndex.NOTES.isEmpty()){
             HttpsURLConnection h=null;
             try{
                 h=(HttpsURLConnection)new URL(KernelIndex.NOTES).openConnection();
@@ -199,7 +208,7 @@ final class KernelReleaseNotes {
                             android.system.Os.rename(tmp.getPath(),cache.getPath());
                         }finally{tmp.delete();}
                     }catch(Exception noCache){/* displaying valid fresh notes does not depend on disk */}
-                    visible=notes;return notes;
+                    return notes;
                 }
             }catch(Exception unavailable){/* same trusted built-in display fallback */}finally{if(h!=null)h.disconnect();}
         }

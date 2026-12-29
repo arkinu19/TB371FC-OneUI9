@@ -12,6 +12,8 @@ import org.json.JSONObject;
 
 final class DiagnosticLogCapture {
     private final long start;
+    private final long ringStart=SystemClock.uptimeMillis();
+    private volatile long ringEnd;
     private final DiagnosticSignals.Bag bag=new DiagnosticSignals.Bag();
     private final boolean full,permission;
     private final File cache;
@@ -86,7 +88,9 @@ final class DiagnosticLogCapture {
             if(stream!=null){stream.end();if(abandoned)stream.close();}
         }
     }
-    void stop(){
+    synchronized void stop(){
+        if(stopped)return;
+        ringEnd=Math.min(ringStart+DiagnosticSignals.MAX_MS,SystemClock.uptimeMillis());
         stopAt=SystemClock.elapsedRealtime();stopped=true;
         Process proc=child;
         if(proc!=null)new Thread(proc::destroy,"TB371FCStopLogcat").start();
@@ -117,6 +121,19 @@ final class DiagnosticLogCapture {
             out.put(e);
         }
         LocalDiagnosticSnapshot.put(coverage,"mode",full?"full_session":"typed_only");
+        // Only a user-initiated recording has a capture object. A patch-only snapshot
+        // or a missing READ_LOGS grant must not issue a kernel request.
+        V8Snapshot kernel=permission&&!abandoned&&!denied&&!timedOut
+                ?V8Snapshot.read("session",ringStart,ringEnd):new V8Snapshot("not_requested");
+        LocalDiagnosticSnapshot.put(coverage,"kernel_status",kernel.state);
+        JSONObject totals=new JSONObject();
+        for(Map.Entry<V8Event,Integer> entry:kernel.counts.entrySet())
+            LocalDiagnosticSnapshot.put(totals,entry.getKey().name(),entry.getValue());
+        LocalDiagnosticSnapshot.put(coverage,"kernel_counts",totals);
+        JSONObject snapshot=new JSONObject();
+        for(Map.Entry<String,Integer> entry:kernel.snapshot.entrySet())
+            LocalDiagnosticSnapshot.put(snapshot,entry.getKey(),entry.getValue());
+        LocalDiagnosticSnapshot.put(coverage,"kernel_at_capture",snapshot);
         LocalDiagnosticSnapshot.put(coverage,"buffers","main,system,crash,events");
         LocalDiagnosticSnapshot.put(coverage,"read_logs_granted",permission);
         LocalDiagnosticSnapshot.put(coverage,"reader_timeout",timedOut);
@@ -136,8 +153,9 @@ final class DiagnosticLogCapture {
             data.truncated||data.writeFailed||status==DiagnosticSignals.Status.EARLY_EXIT||
             status==DiagnosticSignals.Status.READER_FAILED;
         // Unknown and oversized lines are useful evidence even if no summary rule matches.
-        boolean empty=data==null || (full ? !data.hasPayload||data.saved==0 : out.length()==0);
-        if(!empty&&(data.records==0||(!full&&(bag.dropped()>0||data.tooLong>0))))partial=true;
+        boolean empty=kernel.counts.isEmpty()&&(data==null || (full ? !data.hasPayload||data.saved==0 : out.length()==0));
+        if(!(kernel.state.equals("ok")||kernel.state.equals("empty"))||data==null||full&&data.saved==0)partial=true;
+        if(!empty&&(data==null||data.records==0||(!full&&(bag.dropped()>0||data.tooLong>0))))partial=true;
         String result=empty?"empty":partial?"partial":full?"recorded":"summary";
         LocalDiagnosticSnapshot.put(coverage,"result",result);
         return new Report(out,scope,data,coverage);

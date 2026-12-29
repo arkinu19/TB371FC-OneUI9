@@ -24,6 +24,7 @@ import java.util.function.BooleanSupplier;
 
 final class KernelManagerInstaller {
     private static final String ASSET = "KSU-Manager.apk";
+    // The expected APK digest and signing certificate are omitted from the public source.
     private static final String CONTENT = "";
     private static final int INSTALL_APK = 0x4b57;
     private static final String INSTALL_STATE = "ksuManagerInstallerFile";
@@ -134,7 +135,7 @@ final class KernelManagerInstaller {
             Signature[] signers = info.signingInfo.getApkContentsSigners();
             if (signers == null || signers.length != 1
                     || !approved(info.packageName, signers[0].toByteArray())) throw new IOException("Wrong APK");
-            if (info.getLongVersionCode() != 33355L) throw new IOException("Manager version");
+            if (info.getLongVersionCode() != KernelSeed.MANAGER_CODE) throw new IOException("Manager version");
             try {
                 PackageInfo live = host.getPackageManager().getPackageInfo(MANAGER, 0);
                 if (live.getLongVersionCode() > info.getLongVersionCode()) {

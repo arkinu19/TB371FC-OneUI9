@@ -54,6 +54,7 @@ final class KernelAssets {
         finally{c.disconnect();}
     }
     static String fetch(String url,String accept,int cap,long deadline,int connectTimeout,int readTimeout)throws IOException{
+        if(url==null||!url.startsWith("https://"))throw new IOException("NOT_CONFIGURED");
         long remaining=deadline-SystemClock.elapsedRealtime();
         if(remaining<=0)throw new IOException("TIMEOUT");
         HttpsURLConnection c=(HttpsURLConnection)new URL(url).openConnection();
@@ -66,7 +67,7 @@ final class KernelAssets {
     }
     static JSONArray releases(int page,long deadline,int connectTimeout,int readTimeout)throws IOException,JSONException{
         return new JSONArray(fetch(KernelIndex.API+"?per_page="+PAGE+"&page="+page,"application/vnd.github+json",
-            2*1024*1024,deadline,connectTimeout,readTimeout));
+            KernelBundle.LIST_CAP,deadline,connectTimeout,readTimeout));
     }
     private static String github(int revision,KernelBundle.Profile p)throws Exception{
         long deadline=SystemClock.elapsedRealtime()+12000;
@@ -79,7 +80,7 @@ final class KernelAssets {
     }
     static String checksums(int revision,long deadline)throws Exception{
         long limit=Math.min(deadline,SystemClock.elapsedRealtime()+3000);
-        return read(KernelClient.connectPinned(KernelIndex.ROOT,"kernel-ota-"+revision+"/SHA256SUMS.txt",limit),16384,limit);
+        return read(KernelClient.connectPinned(KernelIndex.ROOT,"kernel-ota-"+revision+"/SHA256SUMS.txt",limit),KernelBundle.LIST_CAP,limit);
     }
     static boolean listed(String checks,String hash,String filename){
         for(String line:checks.split("\\r?\\n"))
@@ -94,6 +95,7 @@ final class KernelAssets {
             // History comes from an authenticated manifest and an asset matched in its release.
             return "kernel-ota-"+KernelBundle.parse(p.history).revision+"/"+p.filename();
         }
+        if(!p.tag.isEmpty())return p.tag+"/"+p.filename();
         String tag=null;
         try{tag=github(index.revision,p);}catch(IOException|JSONException unavailable){/* try release checksums */}
         if(tag!=null)return tag+"/"+p.filename();

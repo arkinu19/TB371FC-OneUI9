@@ -145,7 +145,7 @@ final class OtaFeedPanel {
         if(mode==2){
             button(host.getString(android.R.string.cancel),true,this::navigateBack);
             button(OtaPublicFeed.testInstall(host),allowed,()->{
-                if(host instanceof UserInitEntryActivity)OtaPublicFeed.confirmTest((UserInitEntryActivity)host,row,dialog::dismiss);
+                if(host instanceof UserInitEntryActivity)OtaPublicFeed.approveTest((UserInitEntryActivity)host,row,dialog::dismiss);
             });
         }
         scroll.scrollTo(0,0);

@@ -43,7 +43,7 @@ final class PhotoAssist {
     private boolean allowed() {
         UserManager users = host.getSystemService(UserManager.class);
         return active() && users != null && users.isSystemUser() && users.isUserUnlocked()
-                && users.getUserProfiles().size() == 1
+                // The system installer handles other profiles after the all-users warning.
                 && !users.hasUserRestriction(UserManager.DISALLOW_UNINSTALL_APPS)
                 && !users.hasUserRestriction(UserManager.DISALLOW_APPS_CONTROL)
                 && host.checkSelfPermission(Manifest.permission.REQUEST_DELETE_PACKAGES)

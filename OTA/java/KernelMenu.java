@@ -55,6 +55,9 @@ final class KernelMenu {
         private volatile boolean destroyed;
         private Dialog prompt;
         private KernelIdentity verified;
+        private boolean unverified;
+        /** Why verifyRom refused. Empty when the user simply declined. */
+        volatile String problem = "";
 
         RomConsent(Activity owner, boolean install, BooleanSupplier foreground, BooleanSupplier cancelled) {
             this.owner = owner;
@@ -109,33 +112,45 @@ final class KernelMenu {
         }
     }
 
+    /**
+     * Only an unfinished kernel change, or a boot state the installer cannot work in, stops a ROM.
+     * A kernel that cannot be identified is the user's decision. The boot service checks the
+     * transaction record again before it accepts the request.
+     */
     static boolean verifyRom(RomConsent consent){
         Activity a=consent.owner;
         if(!consent.usable())return false;
         try{
-            KernelIdentity id=romReady(a);
-            if(id!=null){
-                if(consent.verified!=null&&!sameImage(consent.verified,id))return false;
-                if(consent.verified==null&&id.kind==KernelIdentity.Kind.UNKNOWN){
-                    if(!consent.ask(id)||!sameImage(id,romReady(a)))return false;
-                }
+            KernelIdentity id=null;
+            String state;
+            try{
+                id=KernelIdentity.romCheck(a.getApplicationContext());
+                state=id.state;
+            }catch(Exception unknown){state="BASE";}
+            if(id!=null&&id.image!=null&&("ROMREADY "+id.image.name).equals(state)){
+                if(consent.verified!=null&&!sameImage(consent.verified,id)){consent.problem="BUSY";return false;}
+                if(consent.verified==null&&!consent.unverified&&id.kind==KernelIdentity.Kind.UNKNOWN&&!consent.ask(id))return false;
                 if(!consent.usable()||!id.image.digest.equals(KernelIdentity.digest()))return false;
                 consent.verified=id;
                 return a.getSharedPreferences("stock16",0).edit().putBoolean("pending",false).commit();
             }
+            String code=state.split(" ",2)[0];
+            if(code.matches("INCOMPLETE|STOP_RESCUE|BACKUP|JOURNAL|STAGED|UNCONFIRMED")){
+                a.getSharedPreferences("stock16",0).edit().putBoolean("pending",true).commit();
+                consent.problem=code;
+                return false;
+            }
+            if(code.matches("BUSY|WAIT|NO_SERVICE|AUTH|BOOT|SLOT|MODEL")){
+                consent.problem=code;
+                return false;
+            }
+            if(!consent.unverified&&consent.verified==null&&!consent.ask(null))return false;
+            consent.unverified=true;
+            return consent.usable();
         }catch(InterruptedException cancelled){
             Thread.currentThread().interrupt();
-        }catch(Exception unavailable){/* keep the last known guard */}
+        }catch(Exception unavailable){consent.problem="IO";}
         return false;
-    }
-
-    private static KernelIdentity romReady(Activity a)throws Exception{
-        KernelIdentity id=KernelIdentity.romCheck(a.getApplicationContext());
-        if(id.image!=null&&("ROMREADY "+id.image.name).equals(id.state))return id;
-        String state=id.state.split(" ",2)[0];
-        if(state.matches("INCOMPLETE|STOP_RESCUE|BACKUP|JOURNAL|STAGED|UNCONFIRMED"))
-            a.getSharedPreferences("stock16",0).edit().putBoolean("pending",true).commit();
-        return null;
     }
 
     private static boolean sameImage(KernelIdentity first, KernelIdentity next) {
@@ -286,10 +301,18 @@ final class KernelMenu {
         return "";
     }
     static String display(KernelBundle.Image image){
-        return image==null||"unknown".equals(image.variant)?KernelDisplayOnly.unknownTitle(Locale.getDefault()):
-            display(image.variant,image.build);
+        return display(image,Locale.getDefault());
+    }
+    static String display(KernelBundle.Image image,Locale locale){
+        if(image==null||"unknown".equals(image.variant))return KernelDisplayOnly.unknownTitle(locale);
+        String family=OtaPatchCatalogText.get(locale,"kernel_"+KernelIdentity.key(image.variant));
+        String series=KernelReleaseNotes.displaySeries(image);
+        String label=series.isEmpty()?family:family+" "+series.toUpperCase(Locale.ROOT);
+        return "dual".equals(image.kind)?label+" #"+image.build:label;
     }
     static String display(KernelIdentity current,KernelBundle.Profile route){
+        KernelBundle.Image target=current!=null&&current.index!=null?current.index.images.get(route.catalogTarget):null;
+        if(target!=null)return display(target);
         int build=Integer.parseInt(route.targetVersion.substring(1,route.targetVersion.indexOf(' ')));
         return display(route.variant,build);
     }
@@ -467,6 +490,9 @@ final class KernelMenu {
         request(activity,action,file,null,null);
     }
     private static void request(Activity activity,String action,File file,KernelIdentity current,KernelBundle.Profile route){
+        request(activity,action,file,current,route,null);
+    }
+    private static void request(Activity activity,String action,File file,KernelIdentity current,KernelBundle.Profile route,R14KernelPlan r14){
         boolean writes = !"check".equals(action);
         String progress = writes
                 ? text("커널 서비스 작업 중…", "Working with the kernel service…")
@@ -482,7 +508,7 @@ final class KernelMenu {
                     wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "TB371FC:KernelUpdate");
                     wakeLock.acquire(15 * 60 * 1000L);
                 }
-                KernelIndex fresh=KernelIndex.load(activity,"apply".equals(action));
+                KernelIndex fresh=KernelIndex.load(activity,r14==null&&"apply".equals(action));
                 if("apply".equals(action)&&fresh.invalidPolicy)return "REVISION";
                 KernelBundle.Index index=fresh.index;
                 if(current!=null){
@@ -497,7 +523,11 @@ final class KernelMenu {
                         return "REVISION";
                 }
                 android.content.SharedPreferences prefs=activity.getSharedPreferences("stock16",0);
-                if(writes&&!prefs.edit().putBoolean("pending",true).commit())throw new java.io.IOException("STATE");
+                if(r14!=null){
+                    if(!"apply".equals(action)||route!=r14.route||current==null||current.index!=r14.index)
+                        throw new java.io.IOException("STATE");
+                    R14KernelJob.arm(activity,r14);
+                }else if(writes&&!prefs.edit().putBoolean("pending",true).commit())throw new java.io.IOException("STATE");
                 String reply=KernelClient.request(action,index,route,file);
                 remember(activity,reply.split(" ",2)[0]);
                 return reply;
@@ -618,6 +648,18 @@ final class KernelMenu {
         }
     }
 
+    private static String arm64Warning(Activity owner,KernelBundle.Profile route) {
+        if(route==null||!"arm64".equals(route.kind))return "";
+        return "\n\n"+QaLocale.text(locale(owner),
+            "현재 시스템에서 이 커널은 64비트 앱만 지원하며 32비트 앱은 실행되지 않습니다.",
+            "On the current system, this kernel supports only 64-bit apps, and 32-bit apps will not run.",
+            "現在のシステムでは、このカーネルは64ビットアプリのみに対応し、32ビットアプリは動作しません。",
+            "在当前系统中，此内核仅支持 64 位应用，32 位应用将无法运行。",
+            "在目前系統中，此核心僅支援 64 位元應用程式，32 位元應用程式將無法執行。",
+            "Trên hệ thống hiện tại, nhân này chỉ hỗ trợ ứng dụng 64-bit và ứng dụng 32-bit sẽ không chạy được.",
+            "В текущей системе это ядро поддерживает только 64-битные приложения, а 32-битные приложения не будут запускаться.");
+    }
+
     private static String downgradeWarning(Activity owner,KernelIdentity current,KernelBundle.Profile route) {
         KernelBundle.Image target=current.index.images.get(route.catalogTarget);
         if(target==null||!target.variant.equals(current.image.variant)||target.build>=current.image.build)return "";
@@ -631,14 +673,61 @@ final class KernelMenu {
         return "\n\n"+warning+(sourceLabel.equals(targetLabel)?"":" ("+sourceLabel+" → "+targetLabel+")");
     }
 
+    static void finishR14(Activity a){
+        if(!R14KernelJob.visible(a))return;
+        R14KernelJob.dismiss(a);
+        if("sent".equals(R14KernelJob.phase(a))){
+            run(a,text("부팅과 설치 상태 확인 중…","Checking boot and install status…"),verifyAgain(),
+                ()->R14KernelJob.confirmBoot(a),state->{
+                    if("DONE".equals(state))show(a,text("새 커널 부팅을 확인했습니다.","New kernel boot verified."));
+                    else if("ABI".equals(state))show(a,status(state));
+                    else if(pending(a))checkPending(a);
+                    else show(a,status(state));
+                },ignored->{});
+            return;
+        }
+        if(pending(a)){checkPending(a);return;}
+        final String[] reason={"BASE"};
+        run(a,text("커널 서명과 기기 상태 확인 중…","Verifying kernel signature and device status…"),status("ASSET"),
+            ()->{
+                try{return R14KernelJob.prepare(a);}
+                catch(Exception e){reason[0]=e.getMessage()==null?"IO":e.getMessage();return null;}
+            },prepared->{
+                if(prepared==null){show(a,status(reason[0]));return;}
+                R14KernelPlan p=prepared.plan;
+                KernelIdentity current=new KernelIdentity(p.index,p.index.images.get(p.route.source),false,"READY "+p.route.name);
+                confirmInstall(a,prepared.file,current,p.route,p);
+            },prepared->{if(prepared!=null)prepared.discard();});
+    }
+    static boolean availableForR14(){return !BUSY.get();}
+
     private static void confirmInstall(Activity activity, File file,KernelIdentity current,KernelBundle.Profile route) {
+        confirmInstall(activity,file,current,route,null);
+    }
+    private static void confirmInstall(Activity activity, File file,KernelIdentity current,KernelBundle.Profile route,R14KernelPlan r14) {
         EditText confirmation = new EditText(activity);
         confirmation.setSingleLine(true);
         String code=String.valueOf(1000+new java.security.SecureRandom().nextInt(9000));
         confirmation.setInputType(InputType.TYPE_CLASS_NUMBER);
         confirmation.setFocusable(true);
         confirmation.setFocusableInTouchMode(true);
-        KernelPanel panel=KernelPanel.confirmation(activity,current,title(),display(current,route),warning()
+        String intro="";
+        if(r14!=null){
+            Locale l=locale(activity);
+            String sourceLabel=display(current.image,l);
+            String targetLabel=display(current,route);
+            String transition=sourceLabel.equals(targetLabel)?targetLabel:(sourceLabel+" → "+targetLabel);
+            intro=transition+"\n"+QaLocale.text(l,
+                "권장 커널로 교체합니다. 현재 루팅 상태는 유지됩니다. 닫으면 설치하지 않습니다. 설치 후 직접 재부팅하세요.",
+                "Replace with the recommended kernel. Current root status is preserved. Close to cancel. Restart after installation.",
+                "推奨カーネルに交換します。現在の root 状態は維持されます。閉じるとキャンセルされます。インストール後に手動で再起動してください。",
+                "将更换为推荐内核。当前 root 状态保持不变。关闭可取消。安装后请手动重启。",
+                "將更換為建議核心。目前的 root 狀態維持不變。關閉即可取消。安裝後請手動重新啟動。",
+                "Thay bằng nhân được khuyến nghị. Trạng thái root hiện tại vẫn giữ nguyên. Đóng để hủy. Hãy tự khởi động lại sau khi cài đặt.",
+                "Будет установлено рекомендуемое ядро. Текущий статус root сохранится. Закройте окно для отмены. После установки перезагрузите устройство вручную.")+"\n\n";
+        }
+        KernelPanel panel=KernelPanel.confirmation(activity,current,title(),display(current,route),intro+warning()
+                        +arm64Warning(activity,route)
                         +downgradeWarning(activity,current,route)
                         +(current.wakeSupported&&!KernelIdentity.supportsWake(current.index.images.get(route.catalogTarget))?"\n\n"+QaLocale.text(Locale.getDefault(),
                         "교체 후에는 음성 호출을 사용할 수 없습니다.","Voice wake will stop working.",
@@ -694,7 +783,7 @@ final class KernelMenu {
             }
             submitted[0] = true;
             dialog.dismiss();
-            request(activity, "apply", file,current,route);
+            request(activity, "apply", file,current,route,r14);
         });
     }
 
@@ -754,6 +843,8 @@ final class KernelMenu {
 
     private static String status(String state) {
         switch (state) {
+            case "ABI":return text("32비트 앱 지원을 확인하지 못했습니다. 커널 상태를 확인하세요.",
+                    "32-bit app support could not be verified. Check kernel status.");
             case "LIVE_VERIFIED": return text("현재 커널은 검증됐습니다. 이전 작업의 복원 기록을 확인할 수 없어 설치와 재부팅은 보류됩니다.",
                     "Current kernel verified. Installation and restart are on hold because the previous recovery record could not be verified.");
             case "READY": return text("커널 상태를 확인했습니다. 설치와 재부팅 보류가 해제되었습니다.",
@@ -783,8 +874,14 @@ final class KernelMenu {
                     "Try again two minutes after the first unlock following a restart.");
             case "BASE": return text("현재 부팅 이미지와 검증 정보를 대조하지 못했습니다.",
                     "The current boot image could not be matched to its verification data.");
-            case "BATTERY": return text("배터리 잔량이 부족합니다. 충전한 뒤 다시 확인하세요.",
-                    "The battery level is too low. Charge the device and check again.");
+            case "BATTERY": return QaLocale.text(Locale.getDefault(),
+                "커널을 바꾸려면 배터리가 35% 이상이거나, 15% 이상에서 충전 중이어야 합니다.",
+                "Changing the kernel needs a battery level of at least 35%, or at least 15% while charging.",
+                "カーネルの変更には、35% 以上の電池残量、または充電中で 15% 以上が必要です。",
+                "更换内核需要电量至少为 35%，或在充电时至少为 15%。",
+                "更換核心需要電量至少為 35%，或在充電時至少為 15%。",
+                "Để đổi nhân, pin phải còn ít nhất 35%, hoặc ít nhất 15% khi đang sạc.",
+                "Для смены ядра нужен заряд не менее 35% или не менее 15% при зарядке.");
             case "SPACE": return text("설치와 복원에 필요한 저장 공간이 부족합니다.",
                     "There is not enough storage for installation and recovery.");
             case "MODEL": return text("이 기종은 지원하지 않습니다.", "This device model is unsupported.");

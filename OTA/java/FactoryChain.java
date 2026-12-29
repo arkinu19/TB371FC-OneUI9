@@ -75,11 +75,7 @@ final class FactoryChain {
         }
     }
     static boolean romWake(KernelBundle.Image im){
-        if(im==null)return false;
-        if(!"auto".equals(im.wake))return "yes".equals(im.wake);
-        if("nonroot".equals(im.variant))return im.build>=18;
-        if("ksunext".equals(im.variant))return im.build>=22||("r10".equals(im.name)&&im.build>=17);
-        return false;
+        return im!=null&&im.wakeSupported;
     }
     static boolean wake(KernelBundle.Image im){
         return im!=null&&"r10".equals(im.name)&&romWake(im);

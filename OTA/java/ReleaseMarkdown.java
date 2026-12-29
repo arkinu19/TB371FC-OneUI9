@@ -27,26 +27,87 @@ final class ReleaseMarkdown {
    });
   }
  }
- static final Pattern INLINE=Pattern.compile("\\[([^\\]\\n]{1,300})\\]\\((https://[^\\s()<>]{1,1000})\\)|\\*\\*([^*\\n]+)\\*\\*|__([^_\\n]+)__|`([^`\\n]+)`|~~([^~\\n]+)~~|(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)");
+ static final Pattern INLINE_STYLE=Pattern.compile("\\*\\*([^*\\n]+)\\*\\*|__([^_\\n]+)__|~~([^~\\n]+)~~|(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)");
  static SpannableStringBuilder inline(String text){
-  String raw=text.replaceAll("(?i)<br\\s*/?>","\n").replaceAll("(?i)</?(b|strong)>","**").replace("&amp;","&").replace("&lt;","<").replace("&gt;",">");
-  Matcher m=INLINE.matcher(raw);SpannableStringBuilder out=new SpannableStringBuilder();int pos=0;
-  while(m.find()){
-   out.append(raw,pos,m.start());int g=1;while(m.group(g)==null)g++;
-   int start=out.length();out.append(m.group(g));pos=m.end();
-   Object style;
-   if(g==1){
-    try{java.net.URI u=new java.net.URI(m.group(2));
-     if(u.getHost()==null||u.getRawUserInfo()!=null||u.getPort()!=-1)continue;
-     style=new URLSpan(m.group(2));
-    }catch(Exception e){continue;}
-   }else if(g==5)style=new TypefaceSpan("monospace");
-   else if(g==6)style=new StrikethroughSpan();
-   else style=new StyleSpan(g==7?Typeface.ITALIC:Typeface.BOLD);
-   out.setSpan(style,start,out.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-   if(g==5)out.setSpan(new BackgroundColorSpan(0x22788897),start,out.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+  if(text==null||text.isEmpty())return new SpannableStringBuilder();
+  String raw=text.replaceAll("(?i)<br\\s*/?>","\n").replaceAll("(?i)</?(b|strong)>","**");
+  SpannableStringBuilder out=new SpannableStringBuilder();
+  String[] pair=new String[2];
+  int len=raw.length(),plainStart=0,i=0;
+  while(i<len){
+   char c=raw.charAt(i);
+   if(c=='`'&&!WebLinkParser.isEscaped(raw,i)){
+    int close=raw.indexOf('`',i+1);
+    int nl=raw.indexOf('\n',i+1);
+    if(close>i+1&&(nl<0||close<nl)){
+     appendStyled(out,raw.substring(plainStart,i));
+     int start=out.length();
+     out.append(WebLinkParser.decodeHtmlEntities(raw.substring(i+1,close)));
+     out.setSpan(new TypefaceSpan("monospace"),start,out.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+     out.setSpan(new BackgroundColorSpan(0x22788897),start,out.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+     i=close+1;plainStart=i;continue;
+    }
+   }
+   if(c=='!'&&i+1<len&&raw.charAt(i+1)=='['){
+    int imgEnd=WebLinkParser.matchMarkdownImageEnd(raw,i);
+    if(imgEnd>i){
+     appendStyled(out,raw.substring(plainStart,i));
+     out.append(WebLinkParser.decodeHtmlEntities(raw.substring(i,imgEnd)));
+     i=imgEnd;plainStart=i;continue;
+    }
+   }
+   if(c=='['){
+    int mdEnd=WebLinkParser.matchMarkdownLinkEnd(raw,i,pair);
+    if(mdEnd>i){
+     appendStyled(out,raw.substring(plainStart,i));
+     int start=out.length();
+     appendStyledNoLinks(out,pair[0]);
+     String safe=WebLinkParser.normalizeUrl(pair[1],true);
+     if(safe!=null&&out.length()>start){
+      out.setSpan(new OtaLinks.SafeUrlSpan(safe),start,out.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+     }
+     i=mdEnd;plainStart=i;continue;
+    }
+   }
+   if(c=='<'&&i+3<len&&(raw.charAt(i+1)=='a'||raw.charAt(i+1)=='A')){
+    int aEnd=WebLinkParser.matchHtmlAnchorEnd(raw,i,pair);
+    if(aEnd>i){
+     appendStyled(out,raw.substring(plainStart,i));
+     int start=out.length();
+     appendStyledNoLinks(out,pair[0]);
+     String safe=WebLinkParser.normalizeUrl(pair[1],true);
+     if(safe!=null&&out.length()>start){
+      out.setSpan(new OtaLinks.SafeUrlSpan(safe),start,out.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+     }
+     i=aEnd;plainStart=i;continue;
+    }
+   }
+   i++;
   }
-  out.append(raw,pos,raw.length());return out;
+  appendStyled(out,raw.substring(plainStart,len));
+  return out;
+ }
+ private static void appendStyled(SpannableStringBuilder out,String segment){
+  if(segment.isEmpty())return;
+  int segBase=out.length();
+  appendStyledNoLinks(out,segment);
+  java.util.List<WebLinkParser.Span> bare=WebLinkParser.findBareLinks(out,segBase,out.length(),true);
+  for(WebLinkParser.Span sp:bare){
+   out.setSpan(new OtaLinks.SafeUrlSpan(sp.url),sp.start,sp.end,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+  }
+ }
+ private static void appendStyledNoLinks(SpannableStringBuilder out,String segment){
+  if(segment.isEmpty())return;
+  String decoded=WebLinkParser.decodeHtmlEntities(segment);
+  Matcher m=INLINE_STYLE.matcher(decoded);int pos=0;
+  while(m.find()){
+   out.append(decoded,pos,m.start());
+   int g=1;while(m.group(g)==null)g++;
+   int start=out.length();out.append(m.group(g));pos=m.end();
+   Object style=g==3?new StrikethroughSpan():new StyleSpan(g==4?Typeface.ITALIC:Typeface.BOLD);
+   out.setSpan(style,start,out.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+  }
+  out.append(decoded,pos,decoded.length());
  }
  static String[] cells(String s){
   s=s.trim();if(s.startsWith("|"))s=s.substring(1);
@@ -72,8 +133,9 @@ final class ReleaseMarkdown {
    String[] fields=cells(lines[i]);TableRow tr=new TableRow(a);
    int color=i==start?(dark?0xff283448:0xffeaf0f8):((i-start)%2==0?OtaSurface.card(dark):OtaSurface.page(dark));
    for(int j=0;j<align.length;j++){
-    TextView v=new TextView(a);v.setText(inline(j<fields.length?fields[j]:""));v.setTextColor(ink);
+    TextView v=new TextView(a);v.setTextColor(ink);
     v.setTextSize(14);v.setTextIsSelectable(true);v.setBackgroundColor(color);
+    OtaLinks.apply(v,inline(j<fields.length?fields[j]:""),OtaSurface.accent(dark));
     v.setMaxWidth(dp(a,j==0?175:315));v.setPadding(dp(a,11),dp(a,9),dp(a,11),dp(a,9));
     if(align[j].endsWith(":"))v.setGravity(align[j].startsWith(":")?17:android.view.Gravity.END);
     if(i==start){v.setTypeface(Typeface.DEFAULT_BOLD);v.setAccessibilityHeading(true);}

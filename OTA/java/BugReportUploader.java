@@ -440,6 +440,7 @@ public final class BugReportUploader {
                 meta.append("User ID: ").append(userId).append("\n");
                 meta.append("Kernel: ").append(kernelSummary).append("\n");
                 meta.append("Root Diag Ready: ").append(rootReady).append("\n");
+                if(diagErr==null)V8Snapshot.append(meta,spec);
                 meta.append("Collection Status: ").append(diagErr != null ? "error" : partial ? "partial" : "ok").append("\n");
                 writeTextFile(new File(tmpDir, "report_summary.txt"), meta.toString());
 
@@ -711,6 +712,7 @@ public final class BugReportUploader {
         meta.append("Model: ").append(Build.MODEL).append(" (").append(Build.DEVICE).append(")\n");
         meta.append("Build: ").append(Build.DISPLAY).append(" / SDK ").append(Build.VERSION.SDK_INT).append("\n");
         meta.append("Root Logs Included: ").append(rootLogs).append("\n");
+        V8Snapshot.append(meta,"full_r91");
         meta.append("Collection Status: ").append(!hasLogs ? "error" : partial ? "partial" : "ok").append("\n\n");
         meta.append("=== Symptom Description ===\n");
         meta.append(cleanSymptom).append("\n");

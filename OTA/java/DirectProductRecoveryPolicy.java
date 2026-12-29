@@ -163,4 +163,3 @@ final class DirectProductRecoveryPolicy {
         return new SignedRecovery(RECOVERY_DEVICE,RECOVERY_SOURCE,target,RECOVERY_INCREMENTAL);
     }
 }
-

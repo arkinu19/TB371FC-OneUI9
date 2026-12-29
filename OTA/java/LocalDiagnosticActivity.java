@@ -141,7 +141,7 @@ public final class LocalDiagnosticActivity extends Activity {
         gap(archiveRow,discard,7);gap(archive,archiveRow,11);
 
         TextView privacy=name(text(this,"요약은 원문을 저장하지 않습니다. 전체 기록에는 다른 앱의 로그와 개인정보가 포함될 수 있습니다. 결과를 확인하고 전송을 누른 경우에만 공유됩니다.","Summary mode omits raw logs. Full logs may include other apps and personal information. Review the file before sending."),13,muted,false);privacy.setPaddingRelative(dp(4),0,dp(4),0);gap(page,privacy,12);
-        TextView selective=name(text(this,"기기 권한에 따라 볼 수 있는 로그가 다릅니다. 전체 기록은 최대 3분, 원문 64 MiB까지 저장합니다.","Log access depends on permissions. Full recording is limited to 3 minutes and 64 MiB of log data."),13,muted,false);selective.setPaddingRelative(dp(4),0,dp(4),0);gap(page,selective,5);
+        TextView selective=name(text(this,"로그 권한이 있으면 기록 중 발생한 커널 이벤트도 종류별 횟수로 저장합니다. 전체 기록은 최대 3분, 원문 64 MiB까지 저장합니다.","With log access, both modes include counts of kernel events during recording. Full recording is limited to 3 minutes and 64 MiB of log data."),13,muted,false);selective.setPaddingRelative(dp(4),0,dp(4),0);gap(page,selective,5);
         setContentView(scroll);
         applySystemBarsWhenAttached(scroll);
         render();

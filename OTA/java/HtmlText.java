@@ -5,11 +5,9 @@ import android.text.Html;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
-import android.text.method.LinkMovementMethod;
 import android.text.style.AbsoluteSizeSpan;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
-import android.text.style.URLSpan;
 import android.widget.TextView;
 
 import java.util.ArrayDeque;
@@ -29,16 +27,14 @@ final class HtmlText {
             Pattern.compile("</?[a-zA-Z][a-zA-Z0-9]*(\\s[^>]*)?/?>");
     private static final Pattern MD_HINT = Pattern.compile(
             "(?m)(^\\s{0,3}#{1,6}\\s+|^\\s*[-*]\\s+|^\\s*>\\s+|^\\s*(?:---|\\*\\*\\*|___)\\s*$|^\\s*\\|.*\\|\\s*$)"
-                    + "|\\*\\*[^\\n]+?\\*\\*|~~[^\\n]+?~~|`[^`\\n]+`|```|\\[[^\\]\\n]+\\]\\((?:https?://|mailto:)[^)\\s]+\\)|https?://");
+                    + "|\\*\\*[^\\n]+?\\*\\*|~~[^\\n]+?~~|`[^`\\n]+`|```|\\[[^\\]\\n]+\\]\\([^\\s]+\\)|https?://|mailto:");
     private static final Pattern STRIP_DANGEROUS =
             Pattern.compile("<(script|style)[^>]*>.*?</\\1>",
                     Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     private static final Pattern FENCE_CODE =
-            Pattern.compile("```[^\\n]*\\r?\\n?([\\s\\S]*?)```");
+            Pattern.compile("(```|~~~)[^\\n]*\\r?\\n?([\\s\\S]*?)\\1");
     private static final Pattern INLINE_CODE =
             Pattern.compile("`([^`\\n]+)`");
-    private static final Pattern MD_LINK =
-            Pattern.compile("\\[([^\\]\\n]+)\\]\\(((?:https?://|mailto:)[^)\\s]+)\\)");
     private static final Pattern HEADING =
             Pattern.compile("^\\s{0,3}(#{1,6})\\s+(.*)$");
     private static final Pattern LIST_ITEM =
@@ -64,8 +60,6 @@ final class HtmlText {
     private static final Pattern END_BLOCK_TAG =
             Pattern.compile("</?(?:p|div|br|ul|ol|li|blockquote|table|tr|td|th|hr)\\b[^>]*>\\s*$",
                     Pattern.CASE_INSENSITIVE);
-    private static final Pattern BARE_URL =
-            Pattern.compile("(?<![=\"'/>])(https?://[^\\s<>\"'\\]\\)]+)");
     private static final Pattern TAG_TOKEN =
             Pattern.compile("<(/?)([a-zA-Z][a-zA-Z0-9]*)([^>]*)>");
     private static final Pattern ATTR_STYLE =
@@ -114,16 +108,12 @@ final class HtmlText {
     }
 
     private static boolean isSafeScheme(String url) {
-        if (url == null) return false;
-        String lower = url.trim().toLowerCase(Locale.ROOT);
-        return lower.startsWith("http://")
-                || lower.startsWith("https://")
-                || lower.startsWith("mailto:");
+        return WebLinkParser.normalizeUrl(url, true) != null;
     }
 
     static CharSequence render(String raw) {
         if (raw == null || raw.isEmpty()) return "";
-        if (!hasFormatting(raw)) return raw;
+        if (!hasFormatting(raw)) return OtaLinks.prepare(raw);
 
         String clean = STRIP_DANGEROUS.matcher(raw).replaceAll("");
         clean = clean.replace("\r\n", "\n").replace("\r", "\n");
@@ -133,21 +123,8 @@ final class HtmlText {
         clean = extractCode(FENCE_CODE, clean, protectedTokens, true);
         clean = extractCode(INLINE_CODE, clean, protectedTokens, false);
 
-        // 2. Convert Markdown links [text](url) -> <a href="url">text</a>
-        Matcher linkM = MD_LINK.matcher(clean);
-        StringBuffer linkSb = new StringBuffer();
-        while (linkM.find()) {
-            String label = linkM.group(1);
-            String url = linkM.group(2);
-            if (isSafeScheme(url)) {
-                String safeUrl = TextUtils.htmlEncode(url);
-                linkM.appendReplacement(linkSb, Matcher.quoteReplacement("<a href=\"" + safeUrl + "\">" + label + "</a>"));
-            } else {
-                linkM.appendReplacement(linkSb, Matcher.quoteReplacement(label));
-            }
-        }
-        linkM.appendTail(linkSb);
-        clean = linkSb.toString();
+        // 2. Convert Markdown links [text](url) -> <a href="url">text</a> (balanced parens & safe schemes)
+        clean = replaceMarkdownLinks(clean);
 
         // 3. Collect style markers for <h1>..<h6>, <font size>, and style="font-size/weight"
         List<StyleSpec> styles = new ArrayList<>();
@@ -225,13 +202,6 @@ final class HtmlText {
         // 6. Apply RelativeSizeSpan / AbsoluteSizeSpan / StyleSpan directly (bypasses TagSoup schema limits)
         applyStyleMarkers(ssb, styles);
 
-        URLSpan[] spans = ssb.getSpans(0, ssb.length(), URLSpan.class);
-        for (URLSpan span : spans) {
-            if (!isSafeScheme(span.getURL())) {
-                ssb.removeSpan(span);
-            }
-        }
-
         int end = ssb.length();
         while (end > 0 && ssb.charAt(end - 1) == '\n') {
             end--;
@@ -239,7 +209,37 @@ final class HtmlText {
         if (end < ssb.length()) {
             ssb.delete(end, ssb.length());
         }
-        return ssb;
+        return OtaLinks.prepare(ssb);
+    }
+
+    private static String replaceMarkdownLinks(String input) {
+        if (input.indexOf('[') < 0) return input;
+        StringBuilder sb = new StringBuilder(input.length() + 32);
+        String[] pair = new String[2];
+        int len = input.length();
+        int i = 0;
+        while (i < len) {
+            if (input.charAt(i) == '[') {
+                int end = WebLinkParser.matchMarkdownLinkEnd(input, i, pair);
+                if (end > i) {
+                    String safe = WebLinkParser.normalizeUrl(pair[1], true);
+                    if (safe != null) {
+                        sb.append("<a href=\"")
+                                .append(WebLinkParser.encodeHtmlAttr(safe))
+                                .append("\">")
+                                .append(pair[0])
+                                .append("</a>");
+                    } else {
+                        sb.append(pair[0]);
+                    }
+                    i = end;
+                    continue;
+                }
+            }
+            sb.append(input.charAt(i));
+            i++;
+        }
+        return sb.toString();
     }
 
     private static String openMarker(int id) {
@@ -506,28 +506,14 @@ final class HtmlText {
         s = STRIKE.matcher(s).replaceAll("<s>$1</s>");
         s = ITALIC_STAR.matcher(s).replaceAll("<i>$1</i>");
         s = ITALIC_UNDER.matcher(s).replaceAll("<i>$1</i>");
-
-        Matcher bareM = BARE_URL.matcher(s);
-        StringBuffer bareSb = new StringBuffer();
-        while (bareM.find()) {
-            String url = bareM.group(1);
-            String trailing = "";
-            while (url.length() > 1 && (url.endsWith(".") || url.endsWith(",") || url.endsWith(";"))) {
-                trailing = url.charAt(url.length() - 1) + trailing;
-                url = url.substring(0, url.length() - 1);
-            }
-            String safeUrl = TextUtils.htmlEncode(url);
-            bareM.appendReplacement(bareSb, Matcher.quoteReplacement("<a href=\"" + safeUrl + "\">" + safeUrl + "</a>" + trailing));
-        }
-        bareM.appendTail(bareSb);
-        return bareSb.toString();
+        return s;
     }
 
     private static String extractCode(Pattern pattern, String input, List<String> tokens, boolean block) {
         Matcher m = pattern.matcher(input);
         StringBuffer sb = new StringBuffer();
         while (m.find()) {
-            String code = m.group(1);
+            String code = m.group(block ? 2 : 1);
             String encoded = TextUtils.htmlEncode(code == null ? "" : code.trim());
             if (block) {
                 encoded = "<br><tt>" + encoded.replace("\n", "<br>") + "</tt><br>";
@@ -544,13 +530,7 @@ final class HtmlText {
 
     static void apply(TextView tv, String raw, int linkColor) {
         CharSequence rendered = render(raw);
-        tv.setText(rendered);
-        tv.setLinkTextColor(linkColor);
-        if (rendered instanceof Spanned
-                && ((Spanned) rendered).getSpans(0, rendered.length(), URLSpan.class).length > 0) {
-            tv.setLinksClickable(true);
-            tv.setMovementMethod(LinkMovementMethod.getInstance());
-        }
+        OtaLinks.apply(tv, rendered, linkColor);
     }
 
     static String plain(String raw) {

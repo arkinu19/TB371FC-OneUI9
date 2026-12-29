@@ -11,10 +11,11 @@ final class KernelIndex {
     static final String API="",ROOT="",LEGACY_ROOT="";
     private static final String REFRESH_PREFS="kernel_catalog";
     private static final String LAST_ONLINE="last_online_ms";
+    static String routes(boolean direct){
+        return "kernel_routes_"+(direct?"r10_":"")+"v1_v"+ReleaseInfo.CODE+".kmi";
+    }
     static final String DIRECT_NAME="catalog-direct.cache";
-    static final String DIRECT_FEED="",FEED="",LEGACY_FEED="",NOTES="";
-    // Optional full, signed catalogs. Separate URLs preserve legacy OTA clients.
-    static final String FAMILIES="",DIRECT_FAMILIES="",POLICY="",DIRECT_POLICY="";
+    static final String DIRECT_FEED="",FEED="",NOTES="";
     static final String NAME="catalog.cache";
     KernelBundle.Index index;
     boolean online,invalidPolicy;
@@ -27,13 +28,14 @@ final class KernelIndex {
     }
     static KernelBundle.Index read(InputStream stream)throws IOException{
         try(InputStream in=stream){
-            byte[] b=new byte[60001];int n=0;
-            while(n<b.length){int k=in.read(b,n,b.length-n);if(k<0)break;if(k==0)throw new IOException();n+=k;}
-            KernelBundle.need(n<b.length);
-            return KernelBundle.parse(new String(b,0,n,StandardCharsets.US_ASCII));
+            byte[] b=in.readNBytes(KernelBundle.LIST_CAP+1);
+            KernelBundle.need(b.length<=KernelBundle.LIST_CAP);
+            return KernelBundle.parse(new String(b,StandardCharsets.US_ASCII));
         }
     }
     static KernelBundle.Index select(KernelBundle.Index current,KernelBundle.Index next,boolean nativeR10)throws IOException{
+        if(next.policy!=null&&!next.policy.current())throw new IOException("VERSION");
+        if(current.policy!=null && next.policy==null)return current;
         if((current.hasPolicy&&!next.hasPolicy)||(current.hasFamilies&&!next.hasFamilies))return current;
         if(next.hasDirectR10!=current.hasDirectR10){
             if(!nativeR10 || current.hasDirectR10)return current;
@@ -66,9 +68,7 @@ final class KernelIndex {
             if(c.getResponseCode()!=200)return Remote.UNAVAILABLE;
             try{
                 KernelBundle.Index remote=read(c.getInputStream());
-                if(remote.hasDirectR10!=direct)return Remote.INVALID;
-                if((endpoint.equals(POLICY)||endpoint.equals(DIRECT_POLICY))&&!remote.hasPolicy)return Remote.INVALID;
-                if((endpoint.equals(FAMILIES)||endpoint.equals(DIRECT_FAMILIES))&&!remote.hasFamilies)return Remote.INVALID;
+                if(remote.policy==null||remote.hasDirectR10!=direct)return Remote.INVALID;
                 consider(remote);
                 return remote.signed.equals(index.signed)?Remote.CURRENT:Remote.STALE;
             }catch(IOException invalid){return Remote.INVALID;}
@@ -87,7 +87,9 @@ final class KernelIndex {
     }
     // Only enrich this UI instance. ROM, download and installation gates use load().
     static KernelIndex forDisplay(Context ctx,boolean refresh,boolean versions)throws Exception{
-        KernelIndex feed=load(ctx,refresh,versions);
+        // A menu opened while an online refresh is in flight may read the
+        // last committed signed catalog. It never commits a cache or starts a fetch.
+        KernelIndex feed=refresh?load(ctx,true,versions):readIndex(ctx,false,versions,false);
         if(!feed.index.images.containsKey(KernelIdentity.digest())){
             try{feed.index=KernelBundle.parseWith(feed.index.signed,KernelClient.displayChain());}
             catch(Exception unavailable){/* No display claim without a verified observation. */}
@@ -95,32 +97,31 @@ final class KernelIndex {
         return feed;
     }
     static synchronized KernelIndex load(Context ctx,boolean refresh,boolean versions)throws Exception{
+        return readIndex(ctx,refresh,versions,true);
+    }
+    private static KernelIndex readIndex(Context ctx,boolean refresh,boolean versions,boolean commit)throws Exception{
         KernelIndex feed=new KernelIndex();
         feed.nativeR10=KernelClient.factoryBase();
-        feed.index=KernelBundle.parse(feed.nativeR10?KernelPins.R10_BASE:KernelPins.BASE);
+        // Signed offline seed plus the newest verified GitHub revision, even after reboot.
+        String file=routes(feed.nativeR10);
+        try{
+            feed.index=read(ctx.getAssets().open(R14KernelPlan.catalog(feed.nativeR10)));
+            KernelBundle.need(feed.index.policy!=null&&feed.index.policy.current()&&feed.index.hasDirectR10==feed.nativeR10);
+        }catch(IOException missing){
+            feed.index=KernelBundle.parse(KernelSeed.text(feed.nativeR10));
+        }
         File parent=ctx.getNoBackupFilesDir();
-        File legacyCache=new File(parent,NAME);
-        File directCache=new File(parent,DIRECT_NAME);
-        // Old app builds only read the legacy cache; keep the modern wire input
-        // separate so legacy lists and installed clients remain untouched.
-        if(feed.nativeR10)feed.considerLocal(directCache,true);
-        if(!feed.index.hasDirectR10)feed.considerLocal(legacyCache,false);
+        File cache=new File(parent,file);
+        feed.considerLocal(cache,feed.nativeR10);
         int before=feed.index.revision;
-        feed.considerLocal(new File(folder(ctx),NAME),null);
+        feed.considerLocal(new File(folder(ctx),file),feed.nativeR10);
         if(refresh){
-            Remote families=feed.get(feed.nativeR10?DIRECT_FAMILIES:FAMILIES,feed.nativeR10);
-            Remote policy=feed.index.hasFamilies?Remote.UNAVAILABLE:feed.get(feed.nativeR10?DIRECT_POLICY:POLICY,feed.nativeR10);
-            Remote remote=!feed.index.hasFamilies&&feed.nativeR10?feed.get(DIRECT_FEED,true):Remote.UNAVAILABLE;
-            if(remote==Remote.UNAVAILABLE && !feed.index.hasFamilies && !feed.index.hasDirectR10){
-                remote=feed.get(FEED,false);
-                if(remote==Remote.UNAVAILABLE)remote=feed.get(LEGACY_FEED,false);
-            }
-            // Invalid or stale direct content cannot trigger a network downgrade.
-            feed.invalidPolicy=policy==Remote.INVALID||families==Remote.INVALID;
-            feed.online=!feed.invalidPolicy&&(families==Remote.CURRENT||policy==Remote.CURRENT||remote==Remote.CURRENT);
+            Remote result=feed.get(feed.nativeR10?DIRECT_FEED:FEED,feed.nativeR10);
+            feed.invalidPolicy=result==Remote.INVALID;
+            feed.online=result==Remote.CURRENT;
             if(feed.online)recordOnlineRefresh(ctx);
         }
-        if(KernelBundle.observed().isEmpty() && !feed.index.images.containsKey(KernelIdentity.digest())){
+        if(KernelBundle.observed().isEmpty()&&!feed.index.images.containsKey(KernelIdentity.digest())){
             try{
                 KernelClient.loadObservation();
                 feed.index=KernelBundle.parse(feed.index.signed);
@@ -136,8 +137,9 @@ final class KernelIndex {
             if(feed.invalidPolicy)feed.online=false;
             if(feed.online&&feed.index.revision>beforeHistory)recordOnlineRefresh(ctx);
         }
-        if(feed.index.revision>before){
-            File cache=feed.index.hasDirectR10?directCache:legacyCache;
+        KernelBundle.show(feed.index);
+        if(commit && feed.index.revision>before){
+
             File temp=File.createTempFile("kmi",".tmp",parent);
             try{
                 try(FileOutputStream out=new FileOutputStream(temp)){

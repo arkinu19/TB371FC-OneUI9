@@ -213,12 +213,12 @@ final class KernelPanel {
     private static Dialog countdown(Activity a,KernelIdentity id,String title,Runnable retry,boolean upgrade){
         KernelPanel p=new KernelPanel(a,id,title,"",ignored->{});
         p.dlg.setCanceledOnTouchOutside(false);
-        String intro=p.t("R9.3에서 R10으로 업데이트했습니다. 현재 순정 커널에서는 일부 기능이 제한됩니다.",
-            "Updated from R9.3 to R10. Some features are limited on the current stock kernel.",
-            "R9.3 から R10 に更新しました。現在の標準カーネルでは一部の機能が制限されます。",
-            "已从 R9.3 更新至 R10。当前原厂内核会限制部分功能。","已從 R9.3 更新至 R10。目前的原廠核心會限制部分功能。",
-            "Đã cập nhật từ R9.3 lên R10. Một số tính năng bị giới hạn trên nhân gốc hiện tại.",
-            "Система обновлена с R9.3 до R10. На штатном ядре некоторые функции ограничены.");
+        String intro=p.t("시스템이 업데이트되었습니다. 현재 순정 커널에서는 일부 기능이 제한됩니다.",
+            "The system has been updated. Some features are limited on the current stock kernel.",
+            "システムが更新されました。現在の標準カーネルでは一部の機能が制限されます。",
+            "系统已更新。当前原厂内核会限制部分功能。","系統已更新。目前的原廠核心會限制部分功能。",
+            "Hệ thống đã được cập nhật. Một số tính năng bị giới hạn trên nhân gốc hiện tại.",
+            "Система обновлена. На штатном ядре некоторые функции ограничены.");
         String wait=p.t("첫 잠금 해제 후 2분 동안 시스템이 준비됩니다. 시간이 지나면 커널을 선택할 수 있습니다.",
             "Allow two minutes after the first unlock for the system to settle. You can then choose a kernel.",
             "初回のロック解除から 2 分間はシステムの準備中です。その後、カーネルを選択できます。",
@@ -454,7 +454,7 @@ final class KernelPanel {
     }
     static String historyTitle(Activity a){
         return QaLocale.text(a.getResources().getConfiguration().getLocales().get(0),
-            "커널 패치내역","Kernel update history","カーネル更新履歴","内核更新记录","核心更新記錄","Lịch sử cập nhật nhân","История обновлений ядра");
+            "커널 패치노트","Kernel patch notes","カーネルの変更履歴","内核更新说明","核心更新說明","Ghi chú bản vá nhân","Изменения ядра");
     }
     private String notesTitle(){
         return t("패치노트","Patch notes","変更内容","更新说明","更新說明","Ghi chú bản vá","Примечания к выпуску");

@@ -30,6 +30,17 @@ final class KernelWords {
 
     // en, ja, zh-Hans, zh-Hant, vi, ru
     private static final String[][] WORDS = {
+        {"Checking boot and install status…", "起動とインストールの状態を確認中…", "正在检查启动和安装状态…", "正在檢查開機與安裝狀態…", "Đang kiểm tra trạng thái khởi động và cài đặt…", "Проверка состояния загрузки и установки…"},
+        {"New kernel boot verified.", "新しいカーネルでの起動を確認しました。", "已确认新内核启动成功。", "已確認新核心啟動成功。", "Đã xác nhận thiết bị khởi động bằng nhân mới.", "Загрузка с новым ядром подтверждена."},
+        {"Verifying kernel signature and device status…", "カーネルの署名と端末の状態を確認中…", "正在验证内核签名并检查设备状态…", "正在驗證核心簽章並檢查裝置狀態…", "Đang xác minh chữ ký nhân và kiểm tra trạng thái thiết bị…", "Проверка подписи ядра и состояния устройства…"},
+        {"Kernel update ready · Review and install", "カーネル更新の準備完了 · 確認してインストール", "内核更新已就绪 · 查看并安装", "核心更新已就緒 · 查看並安裝", "Bản cập nhật nhân đã sẵn sàng · Xem và cài đặt", "Обновление ядра готово · Проверить и установить"},
+        {"Check kernel status · Restart or restore", "カーネルの状態を確認 · 再起動または復元", "检查内核状态 · 重启或恢复", "檢查核心狀態 · 重新啟動或還原", "Kiểm tra trạng thái nhân · Khởi động lại hoặc khôi phục", "Проверить состояние ядра · Перезагрузка или восстановление"},
+        {"Charge the tablet, then tap to retry", "タブレットを充電してからタップして再試行", "请先为平板电脑充电，再点按重试", "請先為平板電腦充電，再輕觸重試", "Sạc máy tính bảng rồi chạm để thử lại", "Зарядите планшет, затем нажмите, чтобы повторить попытку"},
+        {"Free some space, then tap to retry", "空き容量を増やしてからタップして再試行", "请先释放一些存储空间，再点按重试", "請先釋出一些儲存空間，再輕觸重試", "Giải phóng dung lượng rồi chạm để thử lại", "Освободите место, затем нажмите, чтобы повторить попытку"},
+        {"Kernel update · Tap to check again", "カーネル更新 · タップして再確認", "内核更新 · 点按重新检查", "核心更新 · 輕觸以重新檢查", "Cập nhật nhân · Chạm để kiểm tra lại", "Обновление ядра · Нажмите для повторной проверки"},
+        {"Finish kernel update", "カーネル更新を完了", "完成内核更新", "完成核心更新", "Hoàn tất cập nhật nhân", "Завершить обновление ядра"},
+        {"Kernel boot verified", "カーネルでの起動を確認しました", "已确认内核启动成功", "已確認核心啟動成功", "Đã xác nhận khởi động bằng nhân mới", "Загрузка с ядром подтверждена"},
+        {"Verified the installed kernel and its boot record.", "インストールしたカーネルと起動記録を確認しました。", "已验证安装的内核及其启动记录。", "已驗證安裝的核心及其開機記錄。", "Đã xác minh nhân vừa cài đặt và nhật ký khởi động của nhân.", "Установленное ядро и запись о его загрузке проверены."},
         {"Try again when the kernel operation finishes.", "カーネルの処理が完了してから、もう一度お試しください。", "请在内核操作完成后重试。", "請在核心作業完成後再試一次。", "Vui lòng thử lại sau khi thao tác với nhân hoàn tất.", "Повторите попытку после завершения операции с ядром."},
         {"No compatible replacement kernel is available for this device.", "この端末で切り替えられるカーネルパッケージはありません。", "没有可供此设备切换的兼容内核包。", "沒有可供此裝置切換的相容核心套件。", "Không có gói nhân thay thế tương thích với thiết bị này.", "Для этого устройства нет совместимых пакетов для замены ядра."},
         {"Current kernel verified. Installation and restart are on hold because the previous recovery record could not be verified.", "現在のカーネルは検証済みです。以前の復元記録を確認できないため、インストールと再起動は保留中です。", "当前内核已验证。由于无法验证之前的恢复记录，安装和重启已暂停。", "目前的核心已驗證。因無法驗證先前的還原記錄，安裝和重新啟動已暫停。", "Đã xác minh nhân hiện tại. Tạm dừng cài đặt và khởi động lại vì không thể xác minh bản ghi khôi phục trước đó.", "Текущее ядро проверено. Установка и перезагрузка приостановлены, так как не удалось проверить предыдущую запись восстановления."},
@@ -434,6 +445,7 @@ final class KernelWords {
          "無法確認是否有已驗證的核心套件。",
          "Không thể xác nhận có gói nhân đã được xác minh.",
          "Не удалось подтвердить наличие проверенного пакета ядра."},
+        {"32-bit app support could not be verified. Check kernel status.","32 ビットアプリへの対応を確認できません。カーネルの状態を確認してください。","无法确认 32 位应用支持。请检查内核状态。","無法確認 32 位元應用程式支援。請檢查核心狀態。","Không thể xác minh hỗ trợ ứng dụng 32 bit. Hãy kiểm tra trạng thái nhân.","Не удалось подтвердить поддержку 32-битных приложений. Проверьте состояние ядра."},
         {"Kernel settings",
          "カーネル設定",
          "内核设置",

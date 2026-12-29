@@ -27,8 +27,8 @@ final class KernelClient {
             String host=url.getHost();
             if(!"https".equals(url.getProtocol())||url.getUserInfo()!=null||
                !(url.getPort()==-1||url.getPort()==443)||
-               !("github.com".equals(host)||"release-assets.githubusercontent.com".equals(host)||
-                 "objects.githubusercontent.com".equals(host))) throw new IOException("HOST");
+               !(GithubOrigins.WEB_HOST.equals(host)||GithubOrigins.RELEASE_ASSETS_HOST.equals(host)||
+                 GithubOrigins.OBJECTS_HOST.equals(host))) throw new IOException("HOST");
             HttpsURLConnection c=(HttpsURLConnection)url.openConnection();
             long left=deadline-android.os.SystemClock.elapsedRealtime();
             if(left<=0)throw new IOException("TIMEOUT");
@@ -56,8 +56,18 @@ final class KernelClient {
         boolean valid=false;
         try{
             boolean external=src.isFile()&&src.length()==p.size&&p.hash.equals(KernelBundle.hash(new FileInputStream(src),p.size));
-            if(!external)conn=connect(KernelAssets.path(index,p));
-            try(InputStream input=external?new FileInputStream(src):conn.getInputStream()){
+            boolean bundled=false;
+            if(!external && index.policy!=null && index.policy.current()){
+                KernelPolicy.Chain chain=index.policy.chains.get(p.expected);
+                if(chain!=null && chain.bundled && chain.asset.equals(p.catalogTarget)){
+                    KernelBundle.Index seed=KernelBundle.parseWith(KernelSeed.text(index.hasDirectR10),"");
+                    KernelBundle.Image stored=seed.images.get(chain.asset);
+                    bundled=stored!=null && stored.size==p.size && stored.hash.equals(p.hash);
+                }
+            }
+            if(!external&&!bundled)conn=connect(KernelAssets.path(index,p));
+            try(InputStream input=external?new FileInputStream(src):bundled?
+                    owner.getAssets().open(R14KernelPlan.PREFIX+p.filename()):conn.getInputStream()){
                 KernelBundle.receive(input,tmp,p.size,true);
             }
             KernelBundle.verify(tmp,p);
@@ -70,25 +80,25 @@ final class KernelClient {
         return false;
     }
     static void loadObservation()throws Exception{
-        String row=readChain();
+        String row=readChain("observation");
         if(row.isEmpty())throw new IOException("NO_OBSERVATION");
         if(row.matches("AUTH|BOOT|BUSY|IO|BASE|SLOT|LAYOUT|PRIVATE|JOURNAL|BACKUP|PERMISSION|STOP_RESCUE"))
             throw new IOException(row);
         KernelBundle.bind(row,KernelIdentity.digest(),android.system.Os.uname().version);
     }
     static String displayChain()throws Exception{
-        String row=readChain();
+        String row=readChain("display-chain-v1");
         String[] fields=KernelBundle.fields(row);
         KernelBundle.need(fields[1].equals(KernelIdentity.digest())&&fields[4].equals(android.system.Os.uname().version));
         return row;
     }
     static String verifiedCurrent()throws Exception{
-        String row=readChain();
+        String row=readChain("verified-current-v1");
         String[] f=KernelBundle.fields(row);
         KernelBundle.need(f[1].equals(KernelIdentity.digest()) && f[4].equals(android.system.Os.uname().version));
         return row;
     }
-    private static String readChain()throws Exception{
+    private static String readChain(String mode)throws Exception{
         // The privileged service exchange is omitted from the public source.
         throw new IOException("NO_SERVICE");
     }
@@ -98,9 +108,10 @@ final class KernelClient {
     }
     static String request(String mode,KernelBundle.Index index,KernelBundle.Profile route,File input)throws Exception{
         boolean apply="apply".equals(mode);
-        if(!mode.matches("check|sync|romcheck|confirm|apply|restore")||apply!=(input!=null)||apply!=(route!=null))throw new IOException("MODE");
+        if(!mode.matches("check|abicheck|sync|romcheck|confirm|apply|restore")||apply!=(input!=null)||apply!=(route!=null))throw new IOException("MODE");
         if(apply){
             KernelLockGate.requireInstall();
+            KernelBundle.need(index.policy!=null&&index.policy.current());
             KernelBundle.need(route.source.equals(KernelIdentity.digest()));
             if(!route.history.isEmpty()&&!index.proofs.containsKey(route.target))index.includeProof(route.history,route.target);
             KernelBundle.Profile checked=index.route(route.source,route.target);

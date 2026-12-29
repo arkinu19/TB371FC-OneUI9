@@ -26,6 +26,15 @@ final class AutoLogEngine {
         if(intense())return policy.burst;
         return plugged?policy.charging:policy.idle;
     }
+    private static final String[] REPEATED_ERROR_KEYS={
+        "k_panic","k_oops","k_io","k_watchdog",
+        "rom_native","rom_crash","rom_anr","rom_watchdog",
+        "chg_pd_err","chg_cp_err",
+        "k_usb","k_phy","k_storage","k_ntfs","k_dp","k_apex","k_dma","k_fuse","k_bpf","k_wifi","k_input","k_gpu",
+        "rom_vpp","rom_ion","rom_art","rom_net","rom_bpf",
+        "k_binder","k_qdisc","k_audio","k_panel","k_pen","k_vol_dirty","k_vol_unsafe","k_vol_err",
+        "rom_early","rom_apex","rom_precheck","rom_policy","rom_ntfs_error","rom_ntfs_dirty","rom_ntfs_unsafe"
+    };
     private final Drop drops=new Drop();
     private int asserted,slots;
     private final int[] supported=new int[5];
@@ -74,8 +83,8 @@ final class AutoLogEngine {
         return policy.groups;
     }
     static boolean collected(int mask,Map<String,Integer> values){
-        // An unreadable group was still attempted. Do not hold back the others.
-        mask&=~values.getOrDefault("log_blind",0)|7;
+        // A logcat open failure keeps its time cursor. Successful ring reads keep their own sequence.
+        mask&=~(values.getOrDefault("log_blind",0)&40);
         return values.containsKey("log_partial")&&(values.containsKey("log_blind")||(mask&56)!=0)&&
             ((mask&8)==0||values.containsKey("k_panic"))&&
             ((mask&16)==0||values.containsKey("rom_anr"))&&
@@ -108,7 +117,7 @@ final class AutoLogEngine {
         // Local fallback for repeated errors applies only with event consent.
         boolean repeated=false;
         if(plan==null){
-            for(String key:new String[]{"k_panic","k_oops","k_io","k_watchdog","rom_native","rom_crash","rom_anr","rom_watchdog","chg_pd_err","chg_cp_err"}){
+            for(String key:REPEATED_ERROR_KEYS){
                 if(values.getOrDefault(key,0)>=2){repeated=true;break;}
             }
         }

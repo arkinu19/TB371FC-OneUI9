@@ -46,8 +46,8 @@ public final class AdaptiveToneTile extends Activity {
         }
     }
 
-    private boolean korean() {
-        return "ko".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
+    private String text(String ko, String en, String ja, String zhHans, String zhHant, String vi, String ru) {
+        return QaLocale.text(getResources().getConfiguration().getLocales().get(0), ko, en, ja, zhHans, zhHant, vi, ru);
     }
 
     @Override protected void onCreate(Bundle state) {
@@ -65,8 +65,12 @@ public final class AdaptiveToneTile extends Activity {
         page.addView(toggle, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         TextView summary = new TextView(this);
         summary.setTextSize(16);
-        summary.setText(korean() ? "주변 조명의 색에 맞춰 화면의 화이트밸런스를 자동으로 조절합니다."
-                : "Automatically adjust screen white balance to the color of the surrounding light.");
+        summary.setText(text("주변 조명의 색에 맞춰 화면의 화이트밸런스를 자동으로 조절합니다.",
+                "Automatically adjust screen white balance to the color of the surrounding light.",
+                "周囲の光の色に合わせて画面のホワイトバランスを自動調整します。",
+                "根据环境光的颜色自动调整屏幕白平衡。", "根據環境光的顏色自動調整螢幕白平衡。",
+                "Tự động điều chỉnh cân bằng trắng của màn hình theo màu ánh sáng xung quanh.",
+                "Автоматически подстраивает баланс белого экрана под цвет окружающего света."));
         page.addView(summary);
         setContentView(page);
     }
@@ -96,8 +100,10 @@ public final class AdaptiveToneTile extends Activity {
             Log.i(TAG, "ead_enabled refresh");
         } catch (RuntimeException e) {
             Log.w(TAG, "Cannot write display setting", e);
-            Toast.makeText(this, korean() ? "색상 최적화 설정을 저장할 수 없습니다."
-                    : "Could not save adaptive color tone.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, text("색상 최적화 설정을 저장할 수 없습니다.",
+                    "Could not save adaptive color tone.", "カラー最適化の設定を保存できません。",
+                    "无法保存色彩优化设置。", "無法儲存色彩最佳化設定。",
+                    "Không thể lưu cài đặt tối ưu màu.", "Не удалось сохранить настройку адаптивного тона."), Toast.LENGTH_LONG).show();
         } finally {
             refresh();
         }

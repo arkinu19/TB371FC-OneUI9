@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.wssyncmldm"
-    android:versionCode="900000092"
-    android:versionName="TB371FC-OTA-R12.1">
+    android:versionCode="900000143"
+    android:versionName="TB371FC-OTA-R14.2">
 
     <!--
       Public excerpt. Privileged permissions, companion-app visibility, provider authorities,
@@ -103,12 +103,19 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-enabled hourly device diagnostics with adaptive charging measurements and a stop action" />
         </service>
+        <service android:name="com.idm.fotaagent.enabler.ui.userinit.R14KernelJob"
+            android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <receiver android:name="com.idm.fotaagent.enabler.ui.userinit.AutoLogReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <service android:name="com.idm.fotaagent.enabler.ui.userinit.OtaDownloadService"
+            android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started system update download with visible progress" />
+        </service>
         <service android:name="com.idm.fotaagent.enabler.ui.userinit.LocalDiagnosticService"
             android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"

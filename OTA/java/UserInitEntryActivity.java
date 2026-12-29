@@ -74,6 +74,8 @@ import java.util.concurrent.Executors;
  */
 public class UserInitEntryActivity extends Activity {
     private static final String PREFS = "tb371fc_ota_prefs";
+    private static final String COFFEE_OPENED = "coffee_link_opened";
+    private TextView chipCoffee;
     private static final String KEY_MANIFEST_URL = "manifest_url";
     private static final String KEY_LAST_CHECK = "last_check_time";
     private static final String KEY_PENDING_VER = "pending_ver";
@@ -82,18 +84,21 @@ public class UserInitEntryActivity extends Activity {
     private static final String KEY_PENDING_CHANGELOG = "pending_changelog";
     private static final String KEY_PENDING_RELEASE = "pending_release";
     private static final String KEY_PENDING_FILE = "pending_file";
+    // Written only after LocalPackage verified the signature of a copied file.
+    private static final String KEY_LOCAL_HASH = "local_package_sha256";
+    private boolean strayZipShown;
 
-    // Release and test feed locations are omitted from the public source.
-    private static final String DEFAULT_MANIFEST_URL = "";
-    private static final String TEST_MANIFEST_URL = "";
-    private static final String RELEASE_DOWNLOAD_ROOT = "";
+    private static final String DEFAULT_MANIFEST_URL = GithubOrigins.OTA_MANIFEST_URL;
+    private static final String GITHUB_API_MANIFEST_URL = GithubOrigins.OTA_API_MANIFEST_URL;
+    private static final String TEST_MANIFEST_URL = GithubOrigins.TEST_OTA_MANIFEST_URL;
+    private static final String TEST_GITHUB_API_MANIFEST_URL = GithubOrigins.TEST_OTA_API_MANIFEST_URL;
     private static final String BOOSTY_DONATE_URL = "https://boosty.to/arkinu19/donate";
     private Button btnBoosty;
 
     private static final String BUY_ME_A_COFFEE_URL =
             "https://buymeacoffee.com/arkinu19";
 
-    private static final File OTA_DIR = new File(Environment.getExternalStorageDirectory(), "OTA");
+    static final File OTA_DIR = new File(Environment.getExternalStorageDirectory(), "OTA");
     private static final File VERSION_FILE = OtaLocalVersion.file(); // Display only; never an install authority.
     private static final File ZRAM_CFG_FILE = new File(OTA_DIR, "zram_gb");
 
@@ -126,6 +131,12 @@ public class UserInitEntryActivity extends Activity {
     private TextView tvHeroKernelSub;
     private TextView tvKernelRowSub;
     private TextView kernelWarning;
+    private LinearLayout extraRestartBanner;
+    private TextView extraRestartTitle;
+    private TextView extraRestartBody;
+    private Button btnExtraRestartVerify;
+    private Button btnExtraRestartNow;
+    private final java.util.concurrent.atomic.AtomicBoolean extraRestartChecking = new java.util.concurrent.atomic.AtomicBoolean();
     private TextView tvUpdatesRowSub;
     private TextView tvAutoLogRowSub;
     private AutoLogUi autoLogUi;
@@ -168,13 +179,35 @@ public class UserInitEntryActivity extends Activity {
     private JSONObject activeRelease = null;
     private List<JSONObject> allReleases = new ArrayList<>();
     private File pendingZip = null;
+    private File reimportZip = null;
     private volatile boolean busy = false;
     private boolean kernelNoticePending, noticePending;
     private View kernelEdgeRow,noticeEdgeRow;
+    private View r14KernelRow;
+    private TextView r14KernelHint;
+    private boolean r14Tap;
+    private boolean offerR14(){
+        if(!r14Tap&&!R14KernelJob.offered(this))return false;
+        if(!guideResumed||!hasWindowFocus()||isFinishing()||isDestroyed()||busy||isDownloading
+                ||isLastUpdateMode||showingDetail||pendingZip!=null||firstKernelDialog!=null
+                ||!R14KernelJob.visible(this)||!KernelMenu.availableForR14())return false;
+        r14Tap=false;
+        KernelMenu.finishR14(this);
+        return true;
+    }
+    private void renderR14Kernel(){
+        if(r14KernelRow==null)return;
+        r14KernelRow.setVisibility(R14KernelJob.visible(this)?View.VISIBLE:View.GONE);
+        r14KernelHint.setText(R14KernelJob.label(this));
+    }
     private boolean kernelAvailable, edgeRefreshing, pollingNotices;
     private int inspectedRevision=-1;
     private final SharedPreferences.OnSharedPreferenceChangeListener edgeChanged=(p,key)->{
         if(!this.guideResumed)return;
+        if(key!=null&&key.startsWith(R14KernelJob.PHASE)){
+            renderR14Kernel();
+            if(R14KernelJob.offered(this))main.postDelayed(this::offerR14,500);
+        }
         if(UpdateSignals.KERNEL.equals(key))refreshEdgeCatalogs();
         if("last_online_ms".equals(key)&&!edgeRefreshing&&!isDestroyed()){
             io.execute(()->{
@@ -196,8 +229,10 @@ public class UserInitEntryActivity extends Activity {
         UpdateEdge.show(btnHeroAction,home&&available,true);
         UpdateEdge.show(kernelEdgeRow,home&&kernelAvailable&&!getSharedPreferences("stock16",0).getBoolean("pending",false),false);
         UpdateEdge.show(noticeEdgeRow,home&&prefs().getBoolean(UpdateSignals.UNREAD,false),false);
+        UpdateEdge.show(chipCoffee,guideResumed&&!prefs().getBoolean(COFFEE_OPENED,false),true);
     }
     private void refreshEdgeCatalogs(){
+        if(R14KernelJob.visible(this))return;
         if(edgeRefreshing||!guideResumed||!UpdateSignals.enabled(this))return;
         int revision=prefs().getInt(UpdateSignals.KERNEL,0);
         int notice=prefs().getInt(UpdateSignals.NOTICE,0);
@@ -265,6 +300,7 @@ public class UserInitEntryActivity extends Activity {
         loadInstalledVersion();
 
         Intent entry = getIntent();
+        r14Tap=R14KernelJob.tap(this,entry);
         boolean kernelNoticeAction = KernelPush.isTap(entry);
         noticePending=UpdateSignals.take(this,entry)||(savedInstanceState!=null&&savedInstanceState.getBoolean("edgeOpen"));
         kernelNoticePending = (savedInstanceState != null
@@ -302,7 +338,7 @@ public class UserInitEntryActivity extends Activity {
             if (!autoLogNoticePending && openReplies) {
                 openFullScreenBugReport(openTicketId);
             } else if (!noticePending && !autoLogNoticePending && !kernelNoticeAction && !"com.wssyncmldm.KERNEL_GUIDE".equals(action)
-                    && OtaEntryPolicy.shouldCheckOnEntry(fromUpdateEntry, action)) {
+                    && !R14KernelJob.visible(this)&&OtaEntryPolicy.shouldCheckOnEntry(fromUpdateEntry, action)) {
                 checkUpdates(true);
             }
         }
@@ -313,6 +349,8 @@ public class UserInitEntryActivity extends Activity {
     protected void onResume() {
         super.onResume();
         KernelMenu.refreshPending(this);
+        if(R14KernelJob.phase(this).isEmpty()||R14KernelJob.refreshIdle(this))R14KernelJob.schedule(this);
+        renderR14Kernel();
         guideResumed=true;
         prefs().registerOnSharedPreferenceChangeListener(edgeChanged);
         getSharedPreferences("stock16",0).registerOnSharedPreferenceChangeListener(edgeChanged);
@@ -321,13 +359,17 @@ public class UserInitEntryActivity extends Activity {
         refreshEdgeCatalogs();
         refreshAutoLogRow();
         if(autoLogUi!=null)autoLogUi.resume();
-        if (!openPendingAutoLogNotice() && !openPendingKernelNotice() && !openNotice()) offerFirstGuide();
+        if (!openPendingAutoLogNotice() && !openPendingKernelNotice() && !openNotice() && !offerR14()) offerFirstGuide();
         refreshBoostyVisibility();
         if (checkBixbyOnReturn) {
             checkBixbyOnReturn = false;
             if (canOpenBixbyMenu()) showBixbyKeyStatus();
         }
         refreshBugReplyBadge();
+        refreshExtraRestartBanner();
+        attachDownload();
+        showBootFailure();
+        findCopiedPackage();
     }
 
     @Override
@@ -358,6 +400,11 @@ public class UserInitEntryActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if(R14KernelJob.tap(this,intent)){
+            r14Tap=true;
+            if(!isDownloading&&!busy){isLastUpdateMode=false;showHeroPage();renderHeroIdle();offerR14();}
+            return;
+        }
         if(intent!=null&&AutoLogUi.ACTION_OPEN.equals(intent.getAction())){
             autoLogNoticePending=true;
             openPendingAutoLogNotice();
@@ -395,7 +442,7 @@ public class UserInitEntryActivity extends Activity {
             if ("com.wssyncmldm.KERNEL_GUIDE".equals(action))offerFirstGuide();
             if (openReplies) {
                 openFullScreenBugReport(openTicketId);
-            } else if (!"com.wssyncmldm.KERNEL_GUIDE".equals(action) && OtaEntryPolicy.shouldCheckOnEntry(fromUpdateEntry, action)) {
+            } else if (!R14KernelJob.visible(this)&&!"com.wssyncmldm.KERNEL_GUIDE".equals(action) && OtaEntryPolicy.shouldCheckOnEntry(fromUpdateEntry, action)) {
                 checkUpdates(true);
             }
         }
@@ -406,7 +453,9 @@ public class UserInitEntryActivity extends Activity {
     public void onBackPressed() {
         if (showingDetail) {
             if (isDownloading) {
+                // The download goes on without this page.
                 Toast.makeText(this, tr("다운로드가 진행 중입니다."), Toast.LENGTH_SHORT).show();
+                moveTaskToBack(true);
                 return;
             }
             isLastUpdateMode = false;
@@ -646,7 +695,7 @@ public class UserInitEntryActivity extends Activity {
         topHeader.setPadding(dp(4), 0, dp(2), dp(14));
 
         TextView tvHeaderTitle = new TextView(this);
-        tvHeaderTitle.setText(tr("소프트웨어 업데이트"));
+        tvHeaderTitle.setText(PatchView.t(this,"settings_title"));
         tvHeaderTitle.setTextSize(22);
         tvHeaderTitle.setTypeface(tfOneUiBold);
         tvHeaderTitle.setTextColor(cTextPrimary);
@@ -655,14 +704,14 @@ public class UserInitEntryActivity extends Activity {
         int coffeeBg = dark ? Color.parseColor("#2F291E") : Color.parseColor("#FFF4CC");
         int coffeeText = dark ? Color.parseColor("#FFD56B") : Color.parseColor("#5C3D00");
         int coffeeStroke = dark ? Color.parseColor("#4C402B") : Color.parseColor("#E5CF80");
-        TextView chipCoffee = new TextView(this);
+        chipCoffee = new TextView(this);
         chipCoffee.setText(tr("☕ 커피주기"));
         chipCoffee.setTextSize(13);
         chipCoffee.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         chipCoffee.setTextColor(coffeeText);
         chipCoffee.setBackground(cardBg(coffeeBg, 999, coffeeStroke));
         chipCoffee.setPadding(dp(14), dp(8), dp(14), dp(8));
-        chipCoffee.setOnClickListener(v -> openBuyMeACoffee());
+        bindCoffee(chipCoffee, prefs(), this::openBuyMeACoffee);
         topHeader.addView(chipCoffee);
 
         if (usesRussianUi()) {
@@ -796,6 +845,56 @@ public class UserInitEntryActivity extends Activity {
         kw.topMargin = dp(12);
         content.addView(kernelWarning, kw);
 
+        // 4b. Extra restart banner (visible when verified R14 still has earlier system files active)
+        int warnBg = dark ? 0xFF3E3021 : 0xFFFFF0D5;
+        int warnStroke = dark ? 0xFF5A452C : 0xFFE6C891;
+        int warnTitleInk = dark ? 0xFFFFDA98 : 0xFF74440B;
+        int warnBodyInk = dark ? 0xFFF2D6A2 : 0xFF6B4210;
+        extraRestartBanner = new LinearLayout(this);
+        extraRestartBanner.setOrientation(LinearLayout.VERTICAL);
+        extraRestartBanner.setBackground(cardBg(warnBg, 18, warnStroke));
+        extraRestartBanner.setPadding(dp(18), dp(14), dp(18), dp(14));
+        extraRestartBanner.setVisibility(View.GONE);
+
+        extraRestartTitle = new TextView(this);
+        extraRestartTitle.setText(PatchView.t(this, "pv_extra_restart_title"));
+        extraRestartTitle.setTextSize(14.5f);
+        extraRestartTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        extraRestartTitle.setTextColor(warnTitleInk);
+        extraRestartBanner.addView(extraRestartTitle);
+
+        extraRestartBody = new TextView(this);
+        extraRestartBody.setText(PatchView.extraRestartText(this, PatchView.t(this, "pv_extra_restart_home_body")));
+        extraRestartBody.setTextSize(13f);
+        extraRestartBody.setLineSpacing(dp(2), 1f);
+        extraRestartBody.setTextColor(warnBodyInk);
+        extraRestartBody.setPadding(0, dp(4), 0, 0);
+        extraRestartBanner.addView(extraRestartBody);
+
+        LinearLayout restartActions = new LinearLayout(this);
+        restartActions.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams ral = new LinearLayout.LayoutParams(-1, -2);
+        ral.topMargin = dp(10);
+
+        btnExtraRestartVerify = makePillButton(PatchView.t(this, "pv_title"),
+                dark ? 0xFF513F2B : 0xFFF5DFB3, warnTitleInk);
+        btnExtraRestartVerify.setMinHeight(dp(40));
+        btnExtraRestartVerify.setOnClickListener(v -> PatchView.start(this, () -> {}));
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(0, dp(40), 1f);
+        vlp.setMarginEnd(dp(8));
+        restartActions.addView(btnExtraRestartVerify, vlp);
+
+        btnExtraRestartNow = makePillButton(PatchView.t(this, "pv_extra_restart_now"),
+                dark ? 0xFFD98B2B : 0xFFB85600, Color.WHITE);
+        btnExtraRestartNow.setMinHeight(dp(40));
+        btnExtraRestartNow.setOnClickListener(v -> confirmExtraRestart());
+        restartActions.addView(btnExtraRestartNow, new LinearLayout.LayoutParams(0, dp(40), 1f));
+
+        extraRestartBanner.addView(restartActions, ral);
+        LinearLayout.LayoutParams erl = new LinearLayout.LayoutParams(-1, -2);
+        erl.topMargin = dp(12);
+        content.addView(extraRestartBanner, erl);
+
         // 5. Grouped List Card 1: 업데이트 및 커널
         TextView sec1 = new TextView(this);
         sec1.setText(tr("업데이트 및 커널"));
@@ -818,11 +917,21 @@ public class UserInitEntryActivity extends Activity {
         int tintPurple = dark ? 0xFFC5A6FF : 0xFF7644BD;
         int tintOrange = dark ? 0xFFFFB07A : 0xFFC85A17;
 
+        // Separate group so that a hidden migration does not introduce a divider.
+        LinearLayout r14Group=new LinearLayout(this);
+        r14Group.setOrientation(LinearLayout.VERTICAL);
+        TextView[] r14Sub=new TextView[1];
+        addRenewalRow(r14Group,0,tintBlue,R14KernelJob.title(),R14KernelJob.label(this),
+                v->KernelMenu.finishR14(this),null,r14Sub);
+        r14KernelRow=r14Group;
+        r14KernelHint=r14Sub[0];
+        renderR14Kernel();
         addRenewalRow(card1, 0, tintTeal, KernelMenu.settingsTitle(this),
                 tr("커널 업데이트 확인 · 커널 변경 · KSU 매니저"),
                 v -> showKernelSettings(), null, kernelSubRef);
         tvKernelRowSub = kernelSubRef[0];
         kernelEdgeRow=card1.getChildAt(card1.getChildCount()-1);
+        card1.addView(r14Group,0,new LinearLayout.LayoutParams(-1,-2));
 
         addRenewalRow(card1, 1, tintIndigo, bixbyText("updates"),
                 tr("저장소: ") + getChannelShortLabel() + tr(" · 자동 확인 · 버전 선택"),
@@ -954,13 +1063,25 @@ public class UserInitEntryActivity extends Activity {
         }
     }
 
-    private void openBuyMeACoffee() {
+    static void bindCoffee(TextView chip, SharedPreferences settings, java.util.function.BooleanSupplier launch) {
+        UpdateEdge.show(chip,!settings.getBoolean(COFFEE_OPENED,false),true);
+        chip.setOnClickListener(v -> {
+            if (!launch.getAsBoolean()) return;
+            UpdateEdge.show(chip,false,true);
+            settings.edit().putBoolean(COFFEE_OPENED,true).apply();
+        });
+    }
+
+    private boolean openBuyMeACoffee() {
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(BUY_ME_A_COFFEE_URL));
+            intent.addCategory(Intent.CATEGORY_BROWSABLE);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
-        } catch (Throwable t) {
+            return true;
+        } catch (android.content.ActivityNotFoundException | SecurityException t) {
             Toast.makeText(this, tr("브라우저를 열 수 없습니다: ") + BUY_ME_A_COFFEE_URL, Toast.LENGTH_LONG).show();
+            return false;
         }
     }
 
@@ -1538,6 +1659,7 @@ public class UserInitEntryActivity extends Activity {
     private void onHeroButtonClick() {
         if (busy) return;
         loadInstalledVersion();
+        if(reimportZip!=null){findCopiedPackage();return;}
         if (hasNewRelease()) {
             isLastUpdateMode = false;
             activeRelease = latestRelease;
@@ -1675,13 +1797,14 @@ public class UserInitEntryActivity extends Activity {
         super.onWindowFocusChanged(focus);
         if (!focus || !guideResumed) return;
         refreshAutoLogRow();
-        if (!openPendingAutoLogNotice() && !openPendingKernelNotice() && !openNotice()) offerFirstGuide();
+        if (!openPendingAutoLogNotice() && !openPendingKernelNotice() && !openNotice() && !offerR14()) offerFirstGuide();
     }
     @Override protected void onPause(){
         guideResumed=false;
         prefs().unregisterOnSharedPreferenceChangeListener(edgeChanged);
         getSharedPreferences("stock16",0).unregisterOnSharedPreferenceChangeListener(edgeChanged);
         getSharedPreferences("kernel_catalog",0).unregisterOnSharedPreferenceChangeListener(edgeChanged);
+        OtaDownload.watch(null);
         renderEdges();
         if(autoLogUi!=null)autoLogUi.pause();
         if(romConsent!=null)romConsent.dismissPrompt();
@@ -1829,6 +1952,18 @@ public class UserInitEntryActivity extends Activity {
                     dlg.dismiss();
                     requestRelease(anchor,true);
                 }, null, null);
+
+        addRenewalRow(card1, 3, tintPurple, patchText(0), patchText(1),
+                v -> {
+                    dlg.dismiss();
+                    showPatches(anchor);
+                }, null, null);
+
+        addRenewalRow(card1, 1, tintOrange, forceText(0), forceText(1),
+                v -> {
+                    dlg.dismiss();
+                    forceReinstall(anchor);
+                }, null, null);
         body.addView(card1, new LinearLayout.LayoutParams(-1, -2));
 
         // Group 2: Channel, Schedule, Support
@@ -1911,6 +2046,8 @@ public class UserInitEntryActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == PhotoAssist.REQUEST) {
             photoAssist.inspect(true);
+        } else if (requestCode == HomeUpdate.REQUEST) {
+            if (devicePage != null) devicePage.homeReturned();
         } else {
             kernelManager.onActivityResult(requestCode, resultCode, data);
         }
@@ -2492,10 +2629,10 @@ public class UserInitEntryActivity extends Activity {
         card.addView(tvHead);
 
         TextView tvBody = new TextView(this);
-        tvBody.setText(text);
         tvBody.setTextSize(13.5f);
         tvBody.setTextColor(cTextPrimary);
         tvBody.setTextIsSelectable(true);
+        HtmlText.apply(tvBody, text, cAccent);
         card.addView(tvBody);
 
         parent.addView(card, lp);
@@ -2583,19 +2720,19 @@ public class UserInitEntryActivity extends Activity {
     }
 
     private void loadInstalledVersion() {
-        installedCode = 0;
-installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfiguration().getLocales().get(0));
+        // This app belongs to exactly one release. The shared file only adds the date.
+        installedCode = ReleaseInfo.CODE;
+        installedName = ReleaseInfo.NAME;
         installedDate = "";
         if (VERSION_FILE.isFile() && VERSION_FILE.length() <= OtaLocalVersion.LIMIT) {
             try {
                 byte[] b = readAllBytes(new FileInputStream(VERSION_FILE));
                 JSONObject obj = new JSONObject(new String(b, StandardCharsets.UTF_8));
-                installedCode = obj.optInt("version_code", 0);
-                installedName = obj.optString("version_name", installedName);
-                installedDate = obj.optString("applied_at", "");
+                if (obj.optInt("version_code", 0) == installedCode) installedDate = obj.optString("applied_at", "");
             } catch (Throwable ignored) {}
         }
         pendingZip = null;
+        reimportZip = null;
         // Track the file described by the saved manifest. Never select the
         // first arbitrary ZIP in the boot scanner's directory.
         String name=prefs().getString(KEY_PENDING_FILE,"");
@@ -2604,8 +2741,111 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
             File deferred=RomQueue.ready(OTA_DIR,name);
             File legacy=new File(OTA_DIR,name);
             if(deferred.isFile())pendingZip=deferred;
-            else if(legacy.isFile())pendingZip=legacy;
+            else if(legacy.isFile()){
+                if(mayBeReimport(name))reimportZip=legacy;
+                else pendingZip=legacy;
+            }
         }catch(IllegalArgumentException invalid){/* unsafe saved name */}
+    }
+    // The old selection doubles as an installation receipt. Do not show a new
+    // file under its hash while the worker checks the receipt and the new ZIP.
+    private boolean mayBeReimport(String name){
+        if(!name.equals("TB371FC_OneUI9.0_"+installedName+"_v"+installedCode+"_OTA.zip")
+                ||!new File(new File(OTA_DIR,"applied"),name).isFile())return false;
+        try{
+            JSONObject saved=new JSONObject(prefs().getString(KEY_PENDING_RELEASE,""));
+            return ReleaseInfo.matches(saved.getInt("version_code"),saved.getString("version_name"))
+                    &&!saved.has("patch_id")&&!saved.has("install_kind")&&!saved.has(RomRestore.SELECT)
+                    &&!saved.has(RomRestore.FORCE)&&!saved.optBoolean(OtaTestInstallPolicy.DIRECT);
+        }catch(Exception invalid){return false;}
+    }
+    static boolean savePending(Context c,JSONObject row,boolean local){
+        return c.getSharedPreferences(PREFS,MODE_PRIVATE).edit()
+            .putString(KEY_PENDING_FILE,row.optString("file_name"))
+            .putString(KEY_PENDING_RELEASE,row.toString())
+            .putString(KEY_PENDING_VER,row.optString("version_name"))
+            .putString(KEY_PENDING_DATE,row.optString("release_date","-"))
+            .putLong(KEY_PENDING_SIZE,row.optLong("size_bytes"))
+            .putString(KEY_PENDING_CHANGELOG,row.optString("changelog"))
+            .putString(KEY_LOCAL_HASH,local?row.optString("sha256"):"").commit();
+    }
+    /** A package copied into the OTA folder. It only becomes the selected file; the user still confirms. */
+    private void findCopiedPackage(){
+        findCopiedPackage(false);
+    }
+    private void findCopiedPackage(boolean force){
+        if(busy||isDownloading||(!force&&isLastUpdateMode)||!Environment.isExternalStorageManager())return;
+        loadInstalledVersion();
+        if(pendingZip!=null||(force&&reimportZip==null))return;
+        final File reimport=reimportZip;
+        final String previous=prefs().getString(KEY_PENDING_RELEASE,"");
+        final List<File> copied=reimport==null?LocalPackage.all(OTA_DIR):java.util.Collections.singletonList(reimport);
+        if(copied.isEmpty()){
+            if(!strayZipShown&&LocalPackage.stray(OTA_DIR)){
+                strayZipShown=true;
+                Toast.makeText(this,RomWords.reason("SIGNATURE"),Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        final int visible=installedCode;
+        busy=true;
+        Toast.makeText(this,tr("패키지 무결성 확인 중…"),Toast.LENGTH_SHORT).show();
+        io.execute(()->{
+            boolean locked=KernelMenu.beginRom(),ready=false;
+            String problem="BUSY";
+            try{
+                if(locked&&R11OtaAuthority.actual(visible)!=visible)problem=R11OtaAuthority.problem;
+                else if(locked)for(File file:copied){
+                    // One bad file does not hide the next one.
+                    try{
+                        JSONObject row=LocalPackage.fit(LocalPackage.inspect(file,LocalPackage.key()),visible);
+                        if(reimport!=null&&(!file.getName().equals(row.getString("file_name"))
+                                ||!ReleaseInfo.matches(row.getInt("version_code"),row.getString("version_name"))
+                                ||!R14KernelReceipt.recent(this))){
+                            problem="STATE";break;
+                        }
+                        if(!previous.equals(prefs().getString(KEY_PENDING_RELEASE,""))){
+                            problem="BUSY";break;
+                        }
+                        boolean restore=row.getInt("version_code")<visible;
+                        if(restore)row.put(RomRestore.SELECT,visible);
+                        if(restore&&!RomRestore.selected(row,visible)){problem="OLDER";continue;}
+                        if(force)row.put(RomRestore.FORCE,visible);
+                        LocalPackage.checkReserved(OTA_DIR,row);
+                        LocalPackage.stage(OTA_DIR,file,row);
+                        ready=savePending(this,row,!restore);
+                        break;
+                    }catch(Exception failure){
+                        problem=failure instanceof OtaTransfer.Stopped?"":RomWords.code(failure);
+                        Log.e("TB371FC_OTA","Copied package rejected",failure);
+                    }
+                }
+            }finally{if(locked)KernelMenu.endRom();}
+            final String message=ready?null:problem;
+            main.post(()->{
+                busy=false;
+                if(isFinishing()||isDestroyed())return;
+                loadInstalledVersion();
+                if(message==null&&pendingZip!=null){
+                    isLastUpdateMode=false;activeRelease=null;showDetailPage();renderInstallConfirmScreen();
+                }else if(message!=null&&!strayZipShown){
+                    strayZipShown=true;
+                    Toast.makeText(this,RomWords.reason(message),Toast.LENGTH_LONG).show();
+                }
+            });
+        });
+    }
+    /** The boot scan leaves one word behind when it had to give up. Show it once. */
+    private void showBootFailure(){
+        if(!Environment.isExternalStorageManager())return;
+        File note=new File(OTA_DIR,".last_error");
+        if(!note.isFile()||note.length()>64)return;
+        String code;
+        try{code=new String(readAllBytes(new FileInputStream(note)),StandardCharsets.US_ASCII).trim();}
+        catch(Exception unreadable){return;}
+        if(!note.delete()||!RomWords.fromBoot(code))return;
+        OtaSurface.dialog(this).setTitle(tr("소프트웨어 업데이트")).setMessage(RomWords.bootReason(code))
+            .setPositiveButton(android.R.string.ok,null).show();
     }
     private static String romName(File file){
         String name=file.getName();
@@ -2679,10 +2919,10 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
         String mb = sz > 0 ? String.format(Locale.US, "%.1f MB", sz / (1024.0 * 1024.0)) : "-";
         String chg = UiText.changelog(rel, verName, prefs().getString(KEY_PENDING_CHANGELOG, ""));
 
-        final boolean readyToInstall = !savedOlderReleaseBlocked() && savedDirectTestAllowed();
+        final boolean readyToInstall = !savedOlderReleaseBlocked();
         tvMainTitle.setText(readyToInstall?tr("업데이트 설치 준비 완료"):tr("소프트웨어 업데이트"));
         tvMainBody.setVisibility(View.VISIBLE);
-        tvMainBody.setText(readyToInstall&&RomRestore.selected(rel,installedCode)?restoreText(2):readyToInstall?tr("업데이트를 설치하는 동안 태블릿을 사용할 수 없습니다. 지금 설치하거나 나중에 설치할 수 있습니다."):R11OtaAuthority.status(this));
+        tvMainBody.setText(readyToInstall&&RomRestore.selected(rel,installedCode)?restoreText(2):readyToInstall&&RomRestore.forced(rel,installedCode)?forceText(2):readyToInstall&&rel!=null&&rel.has("patch_id")?patchText(3):readyToInstall?tr("업데이트를 설치하는 동안 태블릿을 사용할 수 없습니다. 지금 설치하거나 나중에 설치할 수 있습니다."):R11OtaAuthority.status(this));
 
         boolean testNote = rel!=null && (rel.optInt("version_code",0)<0 || rel.optBoolean("manual_only") || rel.optBoolean(OtaTestInstallPolicy.DIRECT));
         boolean haveNote = !chg.isEmpty() || (rel!=null && !verName.isEmpty());
@@ -2709,7 +2949,7 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
                 try{
                     RomQueue.defer(OTA_DIR,pendingZip);
                 }catch(Exception problem){
-                    Toast.makeText(this,RomWords.conflict(),Toast.LENGTH_LONG).show();
+                    Toast.makeText(this,RomWords.reason(RomWords.code(problem)),Toast.LENGTH_LONG).show();
                     return;
                 }finally{KernelMenu.endRom();}
             }
@@ -2723,7 +2963,7 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
         });
 
         btnRight.setVisibility(View.VISIBLE);
-        btnRight.setText(RomRestore.selected(rel,installedCode)?restoreText(1):tr("지금 설치"));
+        btnRight.setText(RomRestore.selected(rel,installedCode)?restoreText(1):RomRestore.forced(rel,installedCode)?forceText(0):tr("지금 설치"));
         btnRight.setEnabled(readyToInstall);
         btnRight.setAlpha(readyToInstall?1f:.45f);
         btnRight.setOnClickListener(v -> confirmRebootToApply());
@@ -2746,30 +2986,23 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
         divInfo.setVisibility(View.VISIBLE);
         boxInfo.setVisibility(View.VISIBLE);
         tvInfoHeader.setText(tr("소프트웨어 업데이트 정보"));
-        tvInfoBody.setText(tr("• 버전: ") + verName + "\n• 크기: " + mb + "\n• 배포일: " + date);
+        tvInfoBody.setText(tr("• 버전: ") + verName + "\n" + tr("• 크기: ") + mb + "\n" + tr("• 배포일: ") + date);
 
         if (isDownloading) {
             tvMainTitle.setText(tr("업데이트 다운로드 중"));
             tvMainBody.setVisibility(View.VISIBLE);
             tvMainBody.setText(tr("다운로드하는 동안에도 태블릿을 계속 사용할 수 있습니다."));
             boxProgress.setVisibility(View.VISIBLE);
-            boolean direct=target.optBoolean(OtaTestInstallPolicy.DIRECT);
-            boxButtons.setVisibility(direct?View.VISIBLE:View.GONE);
-            if(direct){
-                btnLeft.setVisibility(View.VISIBLE);btnLeft.setText(android.R.string.cancel);btnLeft.setEnabled(true);
-                btnRight.setVisibility(View.GONE);
-                btnLeft.setOnClickListener(v->{
-                    cancelTestTransfer=true;
-                    if(romConsent!=null)romConsent.dismissPrompt();
-                    btnLeft.setEnabled(false);
-                });
-            }
+            boxButtons.setVisibility(View.VISIBLE);
+            btnLeft.setVisibility(View.VISIBLE);btnLeft.setText(android.R.string.cancel);btnLeft.setEnabled(true);btnLeft.setAlpha(1f);
+            btnRight.setVisibility(View.GONE);
+            btnLeft.setOnClickListener(v->{OtaDownload.cancel();btnLeft.setEnabled(false);});
         } else {
             tvMainTitle.setText(tr("소프트웨어 업데이트"));
             tvMainBody.setVisibility(View.VISIBLE);
             boolean older=installedCode>0&&target.optInt("version_code",0)>0&&olderReleaseBlocked(target);
             boolean installable=!older&&R11OtaAuthority.allows(target,installedCode,android.os.Build.FINGERPRINT);
-            tvMainBody.setText(installable&&RomRestore.selected(target,installedCode)?restoreText(2):older?olderReleaseNotice():(!installable?R11OtaAuthority.status(this):tr("새 소프트웨어 업데이트를 다운로드할 수 있습니다.")));
+            tvMainBody.setText(installable&&RomRestore.selected(target,installedCode)?restoreText(2):installable&&RomRestore.forced(target,installedCode)?forceText(2):older?olderReleaseNotice():(!installable?R11OtaAuthority.status(this):tr("새 소프트웨어 업데이트를 다운로드할 수 있습니다.")));
             boxProgress.setVisibility(View.GONE);
             boxButtons.setVisibility(View.VISIBLE);
 
@@ -2820,14 +3053,14 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
                 if (arr != null) {
                     for (int i = 0; i < arr.length(); i++) {
                         JSONObject row=arr.getJSONObject(i);
-                        row.remove(RomRestore.SELECT);
+                        row.remove(RomRestore.SELECT);row.remove(RomRestore.FORCE);
                         if(ProductSystemOtaPolicy.legacy(row.has("install_kind")))list.add(row);
                     }
                 }
                 boolean legacyRoot = ProductSystemOtaPolicy.legacy(root.has("install_kind"))
                     && (!root.has("product_releases") || root.has("file_name"));
                 JSONObject latest = !list.isEmpty() ? list.get(0) : legacyRoot ? root : new JSONObject();
-                latest.remove(RomRestore.SELECT);
+                latest.remove(RomRestore.SELECT);latest.remove(RomRestore.FORCE);
                 if (list.isEmpty() && legacyRoot) list.add(root);
 
                 int latestCode = latest.optInt("version_code",list.isEmpty()?0:root.optInt("latest_version_code", 0));
@@ -2907,6 +3140,15 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
             if(latestRelease==null||latestReleaseCode<=0||installedCode<=0){
                 showUnverifiedInstall();return;
             }
+            if(olderReleaseBlocked(latestRelease)&&RomRestore.eligible(latestRelease,installedCode)){
+                // A test build is newer than the public release. Reinstalling the latest means going back to it.
+                isLastUpdateMode=false;
+                if(pendingZip!=null){activeRelease=null;showDetailPage();renderInstallConfirmScreen();return;}
+                try{activeRelease=new JSONObject(latestRelease.toString()).put(RomRestore.SELECT,installedCode);}
+                catch(JSONException invalid){showUnverifiedInstall();return;}
+                showDetailPage();renderDownloadConfirmOrProgress(activeRelease);
+                return;
+            }
             if(olderReleaseBlocked(latestRelease)){
                 String published=latestRelease.optString("version_name","v"+latestReleaseCode);
                 String explanation=QaLocale.text(getResources().getConfiguration().getLocales().get(0),
@@ -2941,7 +3183,7 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
     }
 
     private void showVersionPicker(View anchor) {
-        
+
         final List<JSONObject> choices = new ArrayList<>(allReleases);
         if(lastError!=null){
             choices.clear();
@@ -2951,7 +3193,7 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
                 try{
                     JSONObject r=new JSONObject().put("version_code",pin.code).put("version_name",pin.name)
                         .put("size_bytes",pin.size).put("sha256",pin.hash).put("file_name",pin.file)
-                        .put("download_url",RELEASE_DOWNLOAD_ROOT+pin.code+"/"+pin.file);
+                        .put("download_url",GithubOrigins.otaReleaseAsset(pin.code,pin.file));
                     if(RomRestore.eligible(r,installedCode))choices.add(r);
                 }catch(JSONException ignored){}
             }
@@ -2981,7 +3223,6 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
         });
     }
 
-    private volatile boolean cancelTestTransfer;
     private KernelMenu.RomConsent romConsent;
     static boolean olderReleaseBlocked(int installed,int target){
         return R11ReleaseDecision.blocksTarget(installed,target);
@@ -3002,12 +3243,16 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
     private boolean savedOlderReleaseBlocked(){
         try{
             JSONObject saved=new JSONObject(prefs().getString(KEY_PENDING_RELEASE,"{}"));
-            if(olderReleaseBlocked(saved))return true;
+            if(olderReleaseBlocked(saved)||!LocalPackage.fits(saved,installedCode))return true;
+            String local=prefs().getString(KEY_LOCAL_HASH,"");
+            if(!local.isEmpty()&&local.equals(saved.optString("sha256")))
+                return R11OtaAuthority.running(saved,installedCode)<=0;
             return !R11OtaAuthority.allows(saved,installedCode,android.os.Build.FINGERPRINT);
         }catch(Exception invalid){return true;}
     }
+    int installedVersion(){return installedCode;}
     boolean canStartPublicTest(JSONObject row){
-        return !busy&&pendingZip==null&&R11OtaAuthority.publicTestMayShow(row,installedCode,android.os.Build.FINGERPRINT);
+        return !busy&&!isDownloading&&R11OtaAuthority.publicTestMayShow(row,installedCode,android.os.Build.FINGERPRINT);
     }
     void startPublicTest(JSONObject row){
         if(!canStartPublicTest(row))return;
@@ -3016,165 +3261,45 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
             activeRelease=selected;isLastUpdateMode=false;startDownload(selected);
         }catch(JSONException invalid){/* malformed test entry must not be installed */}
     }
-    private boolean savedDirectTestAllowed(){
-        try{
-            JSONObject saved=new JSONObject(prefs().getString(KEY_PENDING_RELEASE,"{}"));
-            if(!saved.optBoolean(OtaTestInstallPolicy.DIRECT))return true;
-            return R11OtaAuthority.allows(saved,installedCode,android.os.Build.FINGERPRINT);
-        }catch(Exception invalid){return false;}
-    }
     private void startDownload(JSONObject rel) {
-        if (busy||isFinishing()||isDestroyed()||olderReleaseBlocked(rel)) return;
+        if (busy||isDownloading||isFinishing()||isDestroyed()||olderReleaseBlocked(rel)) return;
         if (!R11OtaAuthority.allows(rel,installedCode,android.os.Build.FINGERPRINT)) { showUnverifiedInstall(); return; }
-        final boolean testDirect=rel.optBoolean(OtaTestInstallPolicy.DIRECT);
-        if(testDirect&&!canStartPublicTest(rel))return;
-        cancelTestTransfer=false;
         if (!ensureStoragePermission()) return;
-
-        final String dlUrl = rel.optString("download_url", "");
-        final String expectedSha = rel.optString("sha256", "").trim().toLowerCase(Locale.US);
-        final String verName = rel.optString("version_name", "OTA");
-        final String fileName = rel.optString("file_name",
-                "TB371FC_OTA_" + verName.replaceAll("[^A-Za-z0-9._-]", "_") + ".zip");
-
-        if (dlUrl.isEmpty()) {
-            Toast.makeText(this, tr("다운로드 URL이 비어 있습니다."), Toast.LENGTH_SHORT).show();
+        if (!OtaDownload.start(this,rel,installedCode)) return;
+        attachDownload();
+    }
+    /** The download outlives this page. Show its state, or its result, whenever the page is visible. */
+    private void attachDownload(){
+        if(isFinishing()||isDestroyed())return;
+        OtaDownload.watch(this::attachDownload);
+        JSONObject row=OtaDownload.row();
+        if(row!=null){
+            if(!isDownloading){
+                isDownloading=true;isLastUpdateMode=false;activeRelease=row;
+                showDetailPage();
+                renderDownloadConfirmOrProgress(row);
+            }
+            long done=OtaDownload.done(),total=row.optLong("size_bytes",0);
+            int percent=total>0?(int)(done*100/total):0;
+            progressBar.setProgress(percent);
+            tvProgressLeft.setText(tr(OtaDownload.checking()?"패키지 무결성 확인 중…":done==0?"다운로드 준비 중…":"다운로드 중…"));
+            tvProgressRight.setText(percent+"%");
+            tvProgressBytes.setText(done==0?"":String.format(Locale.US,"%.1f MB / %.1f MB",done/(1024.0*1024.0),total/(1024.0*1024.0)));
             return;
         }
-
-        busy = true;
-        isDownloading = true;
+        isDownloading=false;
+        OtaDownload.Result end=OtaDownload.take();
+        if(end==null)return;
+        loadInstalledVersion();
+        isLastUpdateMode=false;
         showDetailPage();
-        progressBar.setProgress(0);
-        tvProgressLeft.setText(tr("다운로드 준비 중…"));
-        tvProgressRight.setText("0%");
-        tvProgressBytes.setText("");
-        renderDownloadConfirmOrProgress(rel);
-
-        KernelMenu.RomConsent consent=new KernelMenu.RomConsent(this,false,()->guideResumed,
-            ()->testDirect&&cancelTestTransfer);
-        romConsent=consent;
-        io.execute(() -> {
-            File tmp = null;
-            boolean locked=KernelMenu.beginRom();
-            try {
-                if(!locked||!KernelMenu.verifyRom(consent))throw new java.io.IOException(RomWords.blocked());
-                if(!expectedSha.matches("[0-9a-f]{64}")||!fileName.equals(rel.optString("file_name","")))
-                    throw new java.io.IOException(RomWords.failed());
-                if (!OTA_DIR.exists() && !OTA_DIR.mkdirs())throw new java.io.IOException(RomWords.failed());
-                File local=RomQueue.importMatching(OTA_DIR,fileName,expectedSha,rel.getLong("size_bytes"));
-                RomQueue.requireClear(OTA_DIR);
-                if(local==null){
-                    File part=new File(OTA_DIR,fileName+".part");
-                    if(java.nio.file.Files.isSymbolicLink(part.toPath()))throw new java.io.IOException(RomWords.failed());
-                    tmp=part;
-
-                    File archive=RomRestore.selected(rel,installedCode)
-                            ?RomQueue.archived(OTA_DIR,fileName,expectedSha,rel.getLong("size_bytes")):null;
-                    HttpURLConnection conn=archive==null?openFollowedConnection(dlUrl,null,true):null;
-                    long total=conn!=null?conn.getContentLengthLong():archive.length();
-                    if(total>0&&total!=rel.optLong("size_bytes")){if(conn!=null)conn.disconnect();throw new java.io.IOException(RomWords.failed());}
-                    MessageDigest md = MessageDigest.getInstance("SHA-256");
-
-                    try (InputStream in = new BufferedInputStream(conn!=null?conn.getInputStream():new java.io.FileInputStream(archive));
-                         FileOutputStream out = new FileOutputStream(tmp)) {
-                        byte[] buf = new byte[32768];
-                        long done = 0;
-                        int n;
-                        int lastPct = -1;
-                        while ((n = in.read(buf)) != -1) {
-                            if(!consent.usable()||done+n>rel.optLong("size_bytes"))
-                                throw new java.io.InterruptedIOException();
-                            out.write(buf, 0, n);
-                            md.update(buf, 0, n);
-                            done += n;
-                            if (total > 0) {
-                                int pct = (int) ((done * 100L) / total);
-                                if (pct != lastPct) {
-                                    lastPct = pct;
-                                    long dCopy = done;
-                                    main.post(() -> {
-                                        progressBar.setProgress(pct);
-                                        tvProgressLeft.setText(tr("다운로드 중…"));
-                                        tvProgressRight.setText(pct + "%");
-                                        tvProgressBytes.setText(String.format(Locale.US,
-                                                "%.1f MB / %.1f MB",
-                                                dCopy / (1024.0 * 1024.0), total / (1024.0 * 1024.0)));
-                                    });
-                                }
-                            }
-                        }
-                        out.flush();
-                        out.getFD().sync();
-                    } finally { if(conn!=null)conn.disconnect(); }
-
-                    main.post(() -> {
-                        tvProgressLeft.setText(tr("패키지 무결성 확인 중…"));
-                        tvProgressRight.setText("100%");
-                    });
-                    String actualSha = toHex(md.digest());
-                    if(!consent.usable())throw new java.io.InterruptedIOException();
-                    if (!expectedSha.equals(actualSha)) {
-                        tmp.delete();
-                        throw new IllegalStateException(tr("SHA-256 불일치"));
-                    }
-
-                }
-                if(!R11OtaAuthority.allows(rel,installedCode,android.os.Build.FINGERPRINT))throw new java.io.IOException(RomWords.blocked());
-                if(!consent.usable())throw new java.io.InterruptedIOException();
-                RomQueue.requireClear(OTA_DIR);
-                File dst=local!=null?local:RomQueue.stage(OTA_DIR,tmp,fileName,expectedSha,rel.optLong("size_bytes",0));
-                if(tmp!=null&&tmp.exists())tmp.delete();
-                if(!prefs().edit()
-                        .putString(KEY_PENDING_FILE, fileName)
-                        .putString(KEY_PENDING_RELEASE, rel.toString())
-                        .putString(KEY_PENDING_VER, verName)
-                        .putString(KEY_PENDING_DATE, rel.optString("release_date", "-"))
-                        .putLong(KEY_PENDING_SIZE, rel.optLong("size_bytes", 0))
-                        .putString(KEY_PENDING_CHANGELOG, rel.optString("changelog", ""))
-                        .commit())throw new java.io.IOException(RomWords.failed());
-                main.post(() -> {
-                    if(isDestroyed()||isFinishing())return;
-                    pendingZip = dst;
-                    busy = false;
-                    isDownloading = false;
-                    renderInstallConfirmScreen();
-                });
-            } catch (Throwable e) {
-                if (tmp != null && tmp.exists()) tmp.delete();
-                if(testDirect&&cancelTestTransfer){
-                    main.post(()->{busy=false;isDownloading=false;activeRelease=null;
-                        if(!isDestroyed()&&!isFinishing()){showHeroPage();renderHeroIdle();}});
-                    return;
-                }
-                if(consent.declined()){
-                    main.post(()->{
-                        busy=false;
-                        isDownloading=false;
-                        if(!isDestroyed()&&!isFinishing())renderDownloadConfirmOrProgress(rel);
-                    });
-                    return;
-                }
-                Log.e("TB371FC_OTA", "startDownload failed: " + dlUrl, e);
-                final String errMsg = e instanceof RomQueue.Conflict?RomWords.conflict():
-                        (RomWords.blocked().equals(e.getMessage())||RomWords.failed().equals(e.getMessage())
-                            ?e.getMessage():e.getClass().getSimpleName() + " · " + e.getMessage());
-                main.post(() -> {
-                    if(isDestroyed()||isFinishing())return;
-                    busy = false;
-                    isDownloading = false;
-                    renderDownloadConfirmOrProgress(rel);
-                    OtaSurface.dialog(this)
-                            .setTitle(tr("다운로드 실패"))
-                            .setMessage(errMsg)
-                            .setPositiveButton(tr("확인"), null)
-                            .show();
-                });
-            } finally {
-                if(locked)KernelMenu.endRom();
-                main.post(()->{if(romConsent==consent)romConsent=null;});
-            }
-        });
+        if(end.problem==null&&pendingZip!=null){activeRelease=null;renderInstallConfirmScreen();return;}
+        activeRelease=end.row;
+        if(end.row.optBoolean(OtaTestInstallPolicy.DIRECT)){activeRelease=null;showHeroPage();renderHeroIdle();}
+        else renderDownloadConfirmOrProgress(end.row);
+        if(end.cancelled)return;
+        OtaSurface.dialog(this).setTitle(tr("다운로드 실패")).setMessage(RomWords.reason(end.problem==null?"IO":end.problem))
+            .setPositiveButton(tr("확인"),null).show();
     }
 
     private void showUnverifiedInstall() {
@@ -3202,6 +3327,128 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
         String[] s=rows[i];
         return QaLocale.text(getResources().getConfiguration().getLocales().get(0),s[0],s[1],s[2],s[3],s[4],s[5],s[6]);
     }
+    private String forceText(int i){
+        String[][] rows={
+            {"강제 재설치","Force reinstall","強制再インストール","强制重新安装","強制重新安裝","Buộc cài lại","Принудительная переустановка"},
+            {"업데이트가 막혔을 때 전체 파일을 새로 설치","Install every file again when updates are stuck","更新できないときに全ファイルを入れ直す","更新受阻时重新安装全部文件","更新受阻時重新安裝全部檔案",
+             "Cài lại toàn bộ tệp khi cập nhật bị kẹt","Установить все файлы заново, если обновление не проходит"},
+            {"버전 기록이나 설치된 파일이 어긋나 있어도 전체 파일을 새로 설치하고 재시작합니다. 개별 패치는 제거됩니다. 커널과 개인 파일은 유지됩니다.",
+             "Every file is installed again and the tablet restarts, even if the version record or installed files do not match. Single patches are removed. Kernel and personal files stay.",
+             "版の記録やファイルが一致しなくても、全ファイルを入れ直して再起動します。個別パッチは削除されます。カーネルと個人ファイルは残ります。",
+             "即使版本记录或已安装的文件不一致，也会重新安装全部文件并重启。单项补丁会被移除。内核和个人文件会保留。",
+             "即使版本記錄或已安裝的檔案不一致，也會重新安裝全部檔案並重新啟動。個別修補程式會被移除。核心與個人檔案會保留。",
+             "Toàn bộ tệp được cài lại và máy khởi động lại, kể cả khi hồ sơ phiên bản hoặc tệp đã cài không khớp. Các bản vá riêng lẻ bị gỡ. Nhân và tệp cá nhân được giữ.",
+             "Все файлы будут установлены заново, даже если запись о версии или файлы не совпадают. Планшет перезагрузится. Отдельные патчи удалятся. Ядро и личные файлы сохранятся."},
+            {"설치된 버전 이상의 설치 파일을 찾지 못했습니다. 전체 버전 ZIP을 OTA 폴더에 복사한 뒤 다시 시도하세요.",
+             "No installation file for the installed version or a newer one was found. Copy a full version ZIP into the OTA folder and try again.",
+             "インストール済みの版以降のファイルが見つかりません。完全版の ZIP を OTA フォルダにコピーしてからお試しください。",
+             "未找到已安装版本或更高版本的安装文件。请将完整版本 ZIP 复制到 OTA 文件夹后重试。",
+             "找不到已安裝版本或更高版本的安裝檔案。請將完整版本 ZIP 複製到 OTA 資料夾後再試一次。",
+             "Không tìm thấy tệp cài đặt của phiên bản hiện tại hoặc mới hơn. Hãy sao chép ZIP phiên bản đầy đủ vào thư mục OTA rồi thử lại.",
+             "Не найден установочный файл текущей или более новой версии. Скопируйте ZIP полной версии в папку OTA и повторите попытку."}
+        };
+        String[] s=rows[i];
+        return QaLocale.text(getResources().getConfiguration().getLocales().get(0),s[0],s[1],s[2],s[3],s[4],s[5],s[6]);
+    }
+    private void forceMessage(String text){
+        OtaSurface.dialog(this).setTitle(forceText(0)).setMessage(text).setPositiveButton(android.R.string.ok,null).show();
+    }
+    private void forceReinstall(View anchor){
+        if(busy||isDownloading){forceMessage(RomWords.reason("BUSY"));return;}
+        if(!ensureStoragePermission())return;
+        OtaSurface.dialog(this).setTitle(forceText(0)).setMessage(forceText(2))
+            .setNegativeButton(android.R.string.cancel,null)
+            .setPositiveButton(tr("확인"),(d,w)->findForcePackage(anchor)).show();
+    }
+    /** A file already on the tablet comes first, so this also works without a network. */
+    private void findForcePackage(View anchor){
+        if(busy||isDownloading)return;
+        loadInstalledVersion();
+        if(pendingZip!=null){forceMessage(RomWords.reason("BUSY"));return;}
+        if(reimportZip!=null){findCopiedPackage(true);return;}
+        final int visible=installedCode;
+        final boolean newer=latestRelease!=null&&latestReleaseCode>visible;
+        busy=true;
+        Toast.makeText(this,tr("패키지 무결성 확인 중…"),Toast.LENGTH_SHORT).show();
+        io.execute(()->{
+            boolean locked=KernelMenu.beginRom(),ready=false;
+            String problem=locked?null:"BUSY";
+            try{
+                JSONObject row=locked&&!newer?LocalPackage.stageKept(OTA_DIR,visible,LocalPackage.key()):null;
+                ready=row!=null&&savePending(this,row.put(RomRestore.FORCE,visible),true);
+            }catch(Exception failure){
+                problem=RomWords.code(failure);
+                Log.e("TB371FC_OTA","Kept package rejected",failure);
+            }finally{if(locked)KernelMenu.endRom();}
+            final boolean staged=ready;final String message=problem;
+            main.post(()->{
+                busy=false;
+                if(isFinishing()||isDestroyed())return;
+                loadInstalledVersion();
+                if(message!=null)forceMessage(RomWords.reason(message));
+                else if(staged&&pendingZip!=null){
+                    isLastUpdateMode=false;activeRelease=null;showDetailPage();renderInstallConfirmScreen();
+                }else forceDownload(anchor);
+            });
+        });
+    }
+    private void forceDownload(View anchor){
+        offlinePicker=null;
+        releaseAction=()->{
+            if(!anchor.isAttachedToWindow()||showingDetail)return;
+            JSONObject row=null;
+            try{if(latestRelease!=null)row=new JSONObject(latestRelease.toString()).put(RomRestore.FORCE,installedCode);}
+            catch(JSONException invalid){/* handled below */}
+            if(!RomRestore.forced(row,installedCode)||row.optBoolean("manual_only")){forceMessage(forceText(3));return;}
+            isLastUpdateMode=false;activeRelease=row;
+            showDetailPage();renderDownloadConfirmOrProgress(row);
+        };
+        if(!busy)checkUpdates(false);
+    }
+    private String patchText(int i){
+        String[][] rows={
+            {"개별 패치","Single patches","個別パッチ","单项补丁","個別修補程式","Bản vá riêng lẻ","Отдельные патчи"},
+            {"설치된 개별 패치 확인 및 제거","View and remove installed patches","インストール済みパッチの確認と削除","查看并移除已安装的补丁","檢視並移除已安裝的修補程式","Xem và gỡ các bản vá đã cài","Просмотр и удаление установленных патчей"},
+            {"설치된 개별 패치가 없습니다.","No patches are installed.","インストール済みのパッチはありません。","没有已安装的补丁。","沒有已安裝的修補程式。","Chưa cài bản vá nào.","Установленных патчей нет."},
+            {"이 패치만 적용합니다. 설치된 버전은 그대로이며, 나중에 따로 제거할 수 있습니다. 전체 버전을 새로 설치하면 함께 사라집니다.",
+             "Only this patch is applied. The installed version stays the same and you can remove the patch later. Installing a full version also removes it.",
+             "このパッチだけを適用します。版は変わらず、後で個別に削除できます。完全版をインストールすると一緒に削除されます。",
+             "仅应用此补丁。已安装的版本不变，之后可单独移除。安装完整版本时会一并移除。",
+             "僅套用此修補程式。已安裝的版本不變，之後可單獨移除。安裝完整版本時會一併移除。",
+             "Chỉ áp dụng bản vá này. Phiên bản đã cài giữ nguyên và bạn có thể gỡ bản vá sau. Cài phiên bản đầy đủ cũng sẽ gỡ nó.",
+             "Применяется только этот патч. Версия не меняется, патч можно удалить позже. Установка полной версии также удалит его."},
+            {"이 패치를 제거하고 원래 파일로 되돌립니다. 태블릿이 다시 시작됩니다.","Remove this patch and put the original files back. The tablet will restart.",
+             "このパッチを削除して元のファイルに戻します。タブレットが再起動します。","移除此补丁并恢复原文件。平板电脑将重启。","移除此修補程式並還原原檔案。平板電腦將重新啟動。",
+             "Gỡ bản vá này và khôi phục tệp gốc. Máy tính bảng sẽ khởi động lại.","Удалить этот патч и вернуть исходные файлы. Планшет перезагрузится."},
+            {"제거","Remove","削除","移除","移除","Gỡ","Удалить"}
+        };
+        String[] s=rows[i];
+        return QaLocale.text(getResources().getConfiguration().getLocales().get(0),s[0],s[1],s[2],s[3],s[4],s[5],s[6]);
+    }
+    private void showPatches(View anchor){
+        if(busy||isDownloading)return;
+        busy=true;
+        io.execute(()->{
+            List<String[]> found=null;
+            String problem=null;
+            try{found=RomRestore.patches();}catch(Exception failure){problem=RomWords.code(failure);}
+            final List<String[]> rows=found;
+            final String message=problem!=null?RomWords.reason(problem):rows.isEmpty()?patchText(2):null;
+            main.post(()->{
+                busy=false;
+                if(isFinishing()||isDestroyed()||!anchor.isAttachedToWindow())return;
+                if(message!=null){
+                    OtaSurface.dialog(this).setTitle(patchText(0)).setMessage(message).setPositiveButton(android.R.string.ok,null).show();
+                    return;
+                }
+                String[] labels=new String[rows.size()];
+                for(int i=0;i<labels.length;i++)labels[i]=rows.get(i)[2]+" "+rows.get(i)[1];
+                OtaPicker.show(this,anchor,patchText(0),labels,-1,which->OtaSurface.dialog(this).setTitle(labels[which])
+                    .setMessage(patchText(4)).setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton(patchText(5),(d,w)->{if(!busy&&!isDownloading)installRom(null,"",0,rows.get(which)[0]);}).show());
+            });
+        });
+    }
     private void confirmBaseRestore(){
         if(busy||isDownloading||pendingZip!=null||!ensureStoragePermission()){
             if(pendingZip!=null){showDetailPage();renderInstallConfirmScreen();}
@@ -3212,7 +3459,7 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
         OtaSurface.dialog(this).setTitle(restoreText(0)+" · v"+base).setMessage(restoreText(3))
                 .setNegativeButton(android.R.string.cancel,null)
                 .setPositiveButton(restoreText(0),(dialog,which)->{
-                    if(!busy&&pendingZip==null&&base==RomRestore.base())installRom(null,"",0);
+                    if(!busy&&pendingZip==null&&base==RomRestore.base())installRom(null,"",0,null);
                 }).show();
     }
     private void confirmRebootToApply() {
@@ -3224,20 +3471,23 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
         final File selected=pendingZip;
         final String hash=savedRomHash();
         final long size=prefs().getLong(KEY_PENDING_SIZE,0);
-        boolean restore;
-        try{restore=RomRestore.selected(new JSONObject(prefs().getString(KEY_PENDING_RELEASE,"{}")),installedCode);}
+        boolean restore,patch,force;
+        try{
+            JSONObject saved=new JSONObject(prefs().getString(KEY_PENDING_RELEASE,"{}"));
+            restore=RomRestore.selected(saved,installedCode);patch=saved.has("patch_id");force=RomRestore.forced(saved,installedCode);
+        }
         catch(Exception invalid){showUnverifiedInstall();return;}
-        String action=restore?restoreText(1):tr("지금 설치");
+        String action=restore?restoreText(1):force?forceText(0):tr("지금 설치");
         OtaSurface.dialog(this)
                 .setTitle(restore?action+" · "+prefs().getString(KEY_PENDING_VER,""):action)
-                .setMessage(restore?restoreText(2):tr("업데이트를 설치하기 위해 태블릿이 다시 시작됩니다."))
-                .setPositiveButton(action, (d, w) -> installRom(selected,hash,size))
+                .setMessage(restore?restoreText(2):force?forceText(2):(patch?patchText(3)+"\n\n":"")+tr("업데이트를 설치하기 위해 태블릿이 다시 시작됩니다."))
+                .setPositiveButton(action, (d, w) -> installRom(selected,hash,size,null))
                 .setNegativeButton(tr("나중에"), null)
                 .show();
     }
 
-    private void installRom(File selected,String hash,long size){
-        if(busy||isDestroyed()||isFinishing())return;
+    private void installRom(File selected,String hash,long size,String unpatch){
+        if(busy||isDownloading||isDestroyed()||isFinishing())return;
         busy=true;
         btnRight.setEnabled(false);
         btnLeft.setEnabled(false);
@@ -3246,37 +3496,35 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
         romConsent=consent;
         io.execute(()->{
             boolean locked=KernelMenu.beginRom();
-            String problem=RomWords.blocked();
+            String problem="BUSY";
             try{
-                if(!locked||!KernelMenu.verifyRom(consent))return;
-                problem=RomWords.failed();
+                if(!locked)return;
+                problem="";
+                if(!KernelMenu.verifyRom(consent)){problem=consent.problem;return;}
+                RomInstall.Restart restart=()->{
+                    if(!consent.usable())throw new OtaTransfer.Stopped();
+                    getSystemService(PowerManager.class).reboot(null);
+                };
                 if(selected==null){
-                    RomQueue.checkRestore(OTA_DIR,null,"",0);
-                    if(pendingZip!=null||RomRestore.base()<=0||R11OtaAuthority.actual(installedCode)<=0||!consent.usable())return;
-                    RomRestore.run(installedCode,0,()->{
-                        if(!consent.usable())throw new java.io.IOException(RomWords.blocked());
-                        getSystemService(PowerManager.class).reboot(null);
-                    });
+                    RomQueue.requireClear(OTA_DIR);
+                    if(R11OtaAuthority.actual(installedCode)<=0){problem=R11OtaAuthority.problem;return;}
+                    if(unpatch==null&&(pendingZip!=null||RomRestore.base()<=0)||!consent.usable())return;
+                    if(unpatch==null)RomRestore.run(installedCode,0,restart);
+                    else RomRestore.run(installedCode,installedCode,new JSONObject().put("unpatch",unpatch),restart);
                     problem=null;return;
                 }
-                if(savedOlderReleaseBlocked()){problem=R11OtaAuthority.status(this);return;}
-                if(!savedDirectTestAllowed())return;
-                if(!hash.equals(savedRomHash())||!romName(selected).equals(prefs().getString(KEY_PENDING_FILE,"")))return;
-                PowerManager power=getSystemService(PowerManager.class);
-                if(power==null||!consent.usable())return;
+                if(savedOlderReleaseBlocked()){problem=R11OtaAuthority.problem.isEmpty()?"OLDER":R11OtaAuthority.problem;return;}
+                if(!hash.equals(savedRomHash())||!romName(selected).equals(prefs().getString(KEY_PENDING_FILE,""))){problem="STATE";return;}
+                if(!consent.usable())return;
                 JSONObject saved=new JSONObject(prefs().getString(KEY_PENDING_RELEASE,"{}"));
                 boolean rollback=RomRestore.selected(saved,installedCode);
                 RomInstall.verify(OTA_DIR,selected,hash,size,saved);
-                if(savedOlderReleaseBlocked()||!savedDirectTestAllowed()||!KernelMenu.verifyRom(consent)||!consent.usable())return;
-                RomRestore.run(installedCode,saved.getInt("version_code"),rollback?null:saved,()->{
-                    if(!consent.usable())throw new java.io.IOException(RomWords.blocked());
-                    power.reboot(null);
-                });
+                if(!KernelMenu.verifyRom(consent)){problem=consent.problem;return;}
+                RomRestore.run(installedCode,saved.getInt("version_code"),rollback?null:saved,restart);
                 problem=null;
-            }catch(RomQueue.Conflict conflict){problem=RomWords.conflict();}
-            catch(Exception failure){
-                if(RomWords.blocked().equals(failure.getMessage()))problem=RomWords.blocked();
-                Log.e("TB371FC_OTA","ROM install deferred",failure);
+            }catch(Exception failure){
+                problem=failure instanceof OtaTransfer.Stopped?"":RomWords.code(failure);
+                Log.e("TB371FC_OTA","ROM install deferred: "+problem,failure);
             }
             finally{
                 if(locked)KernelMenu.endRom();
@@ -3289,11 +3537,48 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
                     loadInstalledVersion();
                     if(pendingZip!=null)renderInstallConfirmScreen();
                     else {showHeroPage();renderHeroIdle();}
-                    if(message!=null)OtaSurface.dialog(this).setTitle(tr("소프트웨어 업데이트"))
-                        .setMessage(message).setPositiveButton(tr("확인"),null).show();
+                    if(message!=null&&!message.isEmpty())OtaSurface.dialog(this).setTitle(tr("소프트웨어 업데이트"))
+                        .setMessage(RomWords.reason(message)).setPositiveButton(tr("확인"),null).show();
                 });
             }
         });
+    }
+
+    private void refreshExtraRestartBanner() {
+        if (extraRestartBanner == null) return;
+        if (!extraRestartChecking.compareAndSet(false, true)) return;
+        new Thread(() -> {
+            boolean needed = false;
+            try {
+                needed = R14SupplementalCatalog.needsExtraRestart();
+            } catch (RuntimeException ignored) {
+                needed = false;
+            } finally {
+                extraRestartChecking.set(false);
+            }
+            final boolean show = needed;
+            main.post(() -> {
+                if (isFinishing() || isDestroyed() || extraRestartBanner == null) return;
+                if (show) {
+                    extraRestartTitle.setText(PatchView.t(this, "pv_extra_restart_title"));
+                    extraRestartBody.setText(PatchView.extraRestartText(this, PatchView.t(this, "pv_extra_restart_home_body")));
+                    btnExtraRestartVerify.setText(PatchView.t(this, "pv_title"));
+                    btnExtraRestartNow.setText(PatchView.t(this, "pv_extra_restart_now"));
+                    extraRestartBanner.setVisibility(View.VISIBLE);
+                } else {
+                    extraRestartBanner.setVisibility(View.GONE);
+                }
+            });
+        }, "TB371RestartCheck").start();
+    }
+
+    private void confirmExtraRestart() {
+        OtaSurface.dialog(this)
+                .setTitle(PatchView.t(this, "pv_extra_restart_title"))
+                .setMessage(PatchView.extraRestartText(this, PatchView.t(this, "pv_extra_restart_confirm")))
+                .setPositiveButton(PatchView.t(this, "pv_extra_restart_now"), (d, w) -> triggerReboot())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void triggerReboot() {
@@ -3324,7 +3609,13 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
     private static HttpURLConnection openFollowedConnection(String urlStr, String acceptHeader) throws Exception {
         return openFollowedConnection(urlStr,acceptHeader,false);
     }
+    static HttpURLConnection openDownload(String url,long from)throws Exception{
+        return openFollowedConnection(url,null,true,from);
+    }
     private static HttpURLConnection openFollowedConnection(String urlStr, String acceptHeader,boolean testDirect) throws Exception {
+        return openFollowedConnection(urlStr,acceptHeader,testDirect,0);
+    }
+    private static HttpURLConnection openFollowedConnection(String urlStr, String acceptHeader,boolean testDirect,long from) throws Exception {
         String current = urlStr;
         for (int hops = 0; hops < 6; hops++) {
             HttpURLConnection conn = (HttpURLConnection) new URL(current).openConnection();
@@ -3332,6 +3623,8 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
             conn.setConnectTimeout(20000);
             conn.setReadTimeout(60000);
             conn.setRequestProperty("User-Agent", "TB371FC-OTA-Updater/1.4");
+            if (testDirect) conn.setRequestProperty("Accept-Encoding", "identity");
+            if (from > 0) conn.setRequestProperty("Range", "bytes=" + from + "-");
             if (acceptHeader != null && !acceptHeader.isEmpty()) {
                 conn.setRequestProperty("Accept", acceptHeader);
                 conn.setRequestProperty("Cache-Control", "no-cache");
@@ -3347,7 +3640,7 @@ installedName = OtaVersionIdentity.UNKNOWN.display(getResources().getConfigurati
             }
             if (code < 200 || code >= 300) {
                 conn.disconnect();
-                throw new IllegalStateException("HTTP " + code);
+                throw new OtaTransfer.Http(code);
             }
             return conn;
         }

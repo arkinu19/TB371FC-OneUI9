@@ -10,7 +10,7 @@ import java.util.*;
 
 /** A signed map of observed boot images to display strings. Has no installation API. */
 final class TestKernelCatalog {
-    static final int MAX = 32768;
+    static final int MAX = KernelBundle.LIST_CAP;
     static final long LIFE = 30L * 24 * 3600;
     final long sequence, issued, expires;
     final Map<String,String> labels;
@@ -47,7 +47,7 @@ final class TestKernelCatalog {
         for(byte b:data)require(b=='\t' || b=='\n' || (b>=32 && b<=126));
         String raw=new String(data,StandardCharsets.US_ASCII);
         String[] lines=raw.split("\n",-1);
-        require(lines.length>=8 && lines.length<=136 && lines[0].equals("TB371FC-TEST-DISPLAY/1") &&
+        require(lines.length>=8 && lines.length<=200000 && lines[0].equals("TB371FC-TEST-DISPLAY/1") &&
                 lines[1].equals("TB371FC") && lines[2].equals(ReleaseInfo.NAME));
         String sig=lines[lines.length-2];
         require(sig.startsWith("sig=") && sig.length()==516);

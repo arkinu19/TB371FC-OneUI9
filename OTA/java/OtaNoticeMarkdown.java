@@ -23,7 +23,7 @@ import org.json.JSONObject;
 
 /** Native rendering of a deliberately small, non-executable GitHub Markdown subset. */
 final class OtaNoticeMarkdown {
- private static final int MAX_MD=196608,MAX_IMAGE=1500000,MAX_PICTURES=4;
+ private static final int MAX_MD=KernelBundle.LIST_CAP,MAX_IMAGE=1500000,MAX_PICTURES=4;
  private static final long MAX_PIXELS=4000000L;
  private static final Executor IO=Executors.newFixedThreadPool(2,r->{Thread t=new Thread(r,"OTA-Notice-Markdown");t.setDaemon(true);return t;});
  private static final Pattern HEAD=Pattern.compile("^(#{1,6})[ \\t]+(.+)$");
@@ -53,7 +53,7 @@ final class OtaNoticeMarkdown {
   final HttpURLConnection connection;
   HttpsURLConnectionGuard(String url)throws IOException{
    URL target=new URL(url);
-   if(!"https".equals(target.getProtocol())||!"raw.githubusercontent.com".equals(target.getHost()))throw new IOException("unexpected origin");
+   if(!"https".equals(target.getProtocol())||!GithubOrigins.RAW_HOST.equals(target.getHost()))throw new IOException("unexpected origin");
    connection=(HttpURLConnection)target.openConnection();
    connection.setInstanceFollowRedirects(false);connection.setConnectTimeout(7500);connection.setReadTimeout(9000);
    connection.setRequestProperty("Cache-Control","no-store");
@@ -78,8 +78,9 @@ final class OtaNoticeMarkdown {
    });
  }
  private static TextView paragraph(Activity a,String text,int size,int color){
-   TextView v=new TextView(a);v.setText(ReleaseMarkdown.inline(text));v.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());v.setTextSize(size);v.setTextColor(color);
+   TextView v=new TextView(a);v.setTextSize(size);v.setTextColor(color);
    v.setPadding(0,dp(a,4),0,dp(a,4));v.setLineSpacing(dp(a,3),1);v.setTextIsSelectable(true);
+   OtaLinks.apply(v,ReleaseMarkdown.inline(text),OtaSurface.accent(OtaSurface.night(a)));
    return v;
  }
  private static int color(String type,boolean dark){

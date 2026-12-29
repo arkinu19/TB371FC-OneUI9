@@ -2,20 +2,18 @@
 
 [커널 기능 목차](../01-ONEUI-KERNEL-INVENTORY.md) · [V10 커널 상세](../kernel/V10.md) · [초기 커널 실제 코드](K-EARLY-VERIFIED-CODE.md)
 
-아래는 R14.2용 V10 커널에 보존된 두 변경 diff에서 가져온 **원래 줄**이다. `-`는 수정 전 삭제 행, `+`는 수정 후 추가 행, 앞 공백은 원본 문맥이다. 발췌 사이의 줄을 추정해서 이어 붙이지 않았고, 각 블록은 원본 diff의 hunk를 그대로 옮겼다.
+아래는 R14.2용 V10 커널에 보존된 두 변경 diff의 **전체 hunk**다. `-`는 수정 전 삭제 행, `+`는 수정 후 추가 행, 앞 공백은 원본 문맥이다. 이 문서는 선택 발췌본이 아니라 두 diff 파일의 모든 줄을 그대로 옮겼다. 각 파일의 기능 설명과 검증 범위는 [V10 커널 상세](../kernel/V10.md)와 [K25](../kernel/K25.md)·[K26](../kernel/K26.md)·[K27](../kernel/K27.md)·[K28](../kernel/K28.md)에 있다.
 
-- **디스플레이·터치·부스트 변경:** `v10.diff` 17,732바이트, SHA-256 `2d9c2095fbfd4142f88a2fa0a7c1f09e756ca556926391ca82f4aff8a1273847`. NT36532 터치 펌웨어 보관·복구, DSI panel bias 보존, SDE OFF 파이프라인 유지, CPU blank 부스트 시간 확장.
-- **ksmbd 4.19 포트:** `all-changes.diff` 18,516바이트, SHA-256 `1d163db1022c80960de4ccaa36c5ba329d64dc7a87773b0ddc52b537c8dec3c7`. xarray→radix-tree 호환 맵, netlink 정책, VFS 잠금 API와 SMB2 호환 조정.
+- **디스플레이·터치·부스트 diff:** `v10.diff` 17732바이트, SHA-256 `2d9c2095fbfd4142f88a2fa0a7c1f09e756ca556926391ca82f4aff8a1273847`. 6개 파일: `nt36xxx.h`, `nt36xxx_fw_update.c`, `nt36xxx.c`, `dsi_panel.c`, `cpu-boost.c`, `sde_kms.c`.
+- **ksmbd 4.19 포트 diff:** `all-changes.diff` 18516바이트, SHA-256 `1d163db1022c80960de4ccaa36c5ba329d64dc7a87773b0ddc52b537c8dec3c7`. 11개 파일: `Kconfig`, `connection.c`, `connection.h`, `mgmt/tree_connect.c`, `mgmt/user_session.c`, `mgmt/user_session.h`, `smb1pdu.c`, `smb2pdu.c`, `tb419.h`, `transport_ipc.c`, `vfs.c`.
 
-**집계:** V10은 별도 커널 릴리스다. 이 문서는 공개된 변경 diff에서 선택한 hunk만 싣고, 전체 커널 소스나 모든 파일을 재현하지 않는다. 디스플레이·터치·부스트 diff의 6개 파일과 ksmbd 포트 diff의 11개 파일 중 아래 블록만 인용했다. 빌드·기기 검증 결과는 [V10 커널 상세](../kernel/V10.md)에 있다.
+**집계:** V10은 별도 커널 릴리스다. 두 diff의 모든 hunk를 싣지만 커널 전체 소스 파일이나 빌드 도구·비공개 서명 설정은 포함하지 않는다. 빌드·모듈 심볼·BTF·VM·실기 검증 결과는 [V10 커널 상세](../kernel/V10.md)에 있다.
 
-**출처와 권리:** 발췌 출처는 TB371FC One UI 9 프로젝트에 보존된 V10 변경 diff다. Linux 커널과 파생 ksmbd 코드에는 해당 GPL 조건이 적용되며, 새 파일 `tb419.h`에는 `GPL-2.0-or-later` SPDX가 명시돼 있다. 라이선스 전문: [GNU GPL v2](../licenses/GPL-2.0.txt). 이 문서는 수정의 근거 일부만 보여 주며 독립 빌드용 완전한 패치가 아니다.
+**출처와 권리:** 발췌 출처는 TB371FC One UI 9 프로젝트에 보존된 V10 변경 diff다. Linux 커널과 파생 ksmbd 코드에는 해당 GPL 조건이 적용되며, 새 파일 `tb419.h`에는 `GPL-2.0-or-later` SPDX가 명시돼 있다. 라이선스 전문: [GNU GPL v2](../licenses/GPL-2.0.txt). 이 문서는 수정의 근거를 보여 주며 독립 빌드용 완전한 패치나 새 라이선스 부여가 아니다.
 
-## 1. 터치 펌웨어 보관과 복구
+## 1. 디스플레이·터치·부스트 diff 전체
 
-### 1.1 헤더와 보관 이미지
-
-`drivers/input/touchscreen/nt36532/nt36xxx.h`와 `nt36xxx_fw_update.c`는 성공적으로 설치한 부팅 펌웨어를 SPI teardown까지 보관하고, 다운로드할 때마다 파싱·검증은 그대로 수행한다.
+변경 파일은 NT36532 터치 펌웨어 보관·복구와 suspend/wake 경합, DSI panel bias 보존, CPU blank 부스트 시간 확장, SDE OFF 파이프라인 reset/replay 생략이다. 파일별 요약은 [K25](../kernel/K25.md)·[K26](../kernel/K26.md)에 있다.
 
 ```diff
 --- a/drivers/input/touchscreen/nt36532/nt36xxx.h
@@ -82,11 +80,6 @@
  			goto request_fail;
 @@ -861,15 +885,25 @@
  			(long) ktime_us_delta(end, start));
-```
-
-### 1.2 실패 뒤 재시도와 확인
-
-```diff
  /*Spinel code for charging by wangxin77 at 2023/03/06 start*/
  	ts->fw_update_stat = 1;
 +	nvt_resume_downloaded();
@@ -140,13 +133,6 @@
  	get_tp_info();
  	mutex_unlock(&ts->lock);
  
-```
-
-### 1.3 깨우기 투표와 suspend 진입 조건
-
-`nt36xxx.c`는 깨우기 IRQ 투표를 상태가 바뀔 때만 수행하고, 지연된 펌웨어 재시도와 suspend/wake 경합을 정리한다.
-
-```diff
 --- a/drivers/input/touchscreen/nt36532/nt36xxx.c
 +++ b/drivers/input/touchscreen/nt36532/nt36xxx.c
 @@ -221,6 +221,51 @@
@@ -198,9 +184,71 @@
 +	else
 +		NVT_ERR("TB371FC V10 wake vote %d failed: %d\n", enable, ret);
 +}
-```
-
-```diff
+ /* Spinel code for OSPINEL-3535 by zhangyd22 at 2023/06/05 end */
+ /*******************************************************
+ Description:
+@@ -1624,8 +1669,10 @@
+ #endif
+ /*Spinel code for OSPINEL-6922 by zhangyd22 at 2023/06/15 end*/
+ #if WAKEUP_GESTURE
++	if (!READ_ONCE(bTouchIsAwake))
++		pm_wakeup_event(&ts->input_dev->dev, 5000);
+ #ifdef CONFIG_PM
+-		if (ts->dev_pm_suspend) {
++		if (smp_load_acquire(&ts->dev_pm_suspend)) {
+ 			ret = wait_for_completion_timeout(&ts->dev_pm_resume_completion, msecs_to_jiffies(700));
+ 			if (!ret) {
+ 				NVT_ERR("system(bus) can't finished resuming procedure, skip it\n");
+@@ -1633,9 +1680,6 @@
+ 			}
+ 		}
+ #endif
+-	if (bTouchIsAwake == 0) {
+-		pm_wakeup_event(&ts->input_dev->dev, 5000);
+-	}
+ #endif
+ 
+ 	mutex_lock(&ts->lock);
+@@ -2916,6 +2960,7 @@
+ #endif
+ #if BOOT_UPDATE_FIRMWARE
+ 	if (nvt_fwu_wq) {
++		cancel_delayed_work_sync(&tb_touch_retry);
+ 		cancel_delayed_work_sync(&ts->nvt_fwu_work);
+ 		destroy_workqueue(nvt_fwu_wq);
+ 		nvt_fwu_wq = NULL;
+@@ -3002,6 +3047,7 @@
+ 			NVT_ERR("Error occurred while unregistering drm_panel_notifier.\n");
+ 	}
+ 	cancel_work_sync(&nvt_async_resume_work);
++	tb_touch_wake(false);
+ #elif defined(_MSM_DRM_NOTIFY_H_)
+ 	if (msm_drm_unregister_client(&ts->drm_notif))
+ 		NVT_ERR("Error occurred while unregistering drm_notifier.\n");
+@@ -3036,6 +3082,7 @@
+ 
+ #if BOOT_UPDATE_FIRMWARE
+ 	if (nvt_fwu_wq) {
++		cancel_delayed_work_sync(&tb_touch_retry);
+ 		cancel_delayed_work_sync(&ts->nvt_fwu_work);
+ 		destroy_workqueue(nvt_fwu_wq);
+ 		nvt_fwu_wq = NULL;
+@@ -3094,6 +3141,7 @@
+ 			NVT_ERR("Error occurred while unregistering drm_panel_notifier.\n");
+ 	}
+ 	cancel_work_sync(&nvt_async_resume_work);
++	tb_touch_wake(false);
+ #elif defined(_MSM_DRM_NOTIFY_H_)
+ 	if (msm_drm_unregister_client(&ts->drm_notif))
+ 		NVT_ERR("Error occurred while unregistering drm_notifier.\n");
+@@ -3125,6 +3173,7 @@
+ 
+ #if BOOT_UPDATE_FIRMWARE
+ 	if (nvt_fwu_wq) {
++		cancel_delayed_work_sync(&tb_touch_retry);
+ 		cancel_delayed_work_sync(&ts->nvt_fwu_work);
+ 		destroy_workqueue(nvt_fwu_wq);
+ 		nvt_fwu_wq = NULL;
 @@ -3154,10 +3203,15 @@
  	// int ret = -1;
  	hall_work_status = gpio_get_value(1275);
@@ -216,15 +264,126 @@
  	}
 +	mutex_unlock(&ts->lock);
  
-```
-
-## 2. 디스플레이·절전·부스트
-
-### 2.1 DSI panel bias 결정 보존
-
-`techpack/display/msm/dsi/dsi_panel.c`는 OFF 때의 bias 차단 결정을 다음 ON에 반영하고, blank 구간에 CPU 부스트에 알린다.
-
-```diff
+ 	// ret = pinctrl_select_state(nt36672_pinctrl, nt36672_spi_mode_lowpower);
+ 	// if (ret < 0)
+@@ -3186,7 +3240,8 @@
+ 
+ 	NVT_LOG("start\n");
+ 
+-	bTouchIsAwake = 0;
++	WRITE_ONCE(bTouchIsAwake, 0);
++	tb_touch_failed = false;
+ 
+ #if WAKEUP_GESTURE
+ 	//---write command to enter "wakeup gesture mode"---
+@@ -3197,7 +3252,7 @@
+ 		buf[0] = EVENT_MAP_HOST_CMD;
+ 		buf[1] = 0x13;
+ 		CTP_SPI_WRITE(ts->client, buf, 2);
+-		enable_irq_wake(ts->client->irq);
++		tb_touch_wake(true);
+ 		NVT_LOG("Enabled touch wakeup gesture\n");
+ /* Spinel code for OSPINEL-486 by zhangyd22 at 2023/7/10 start */
+ 		nvt_hall_pm = 0;
+@@ -3274,7 +3329,9 @@
+ *******************************************************/
+ static int32_t nvt_ts_resume(struct device *dev)
+ {
+-	// int ret = -1;
++	ktime_t began = ktime_get_boottime();
++	bool cached;
++	int ret;
+ /* Spinel code for OSPINEL-3680 by zhangyd22 at 2023/5/11 start */
+ #if NVT_HALL_CHECK
+ 	if(nvt_gesture_flag == true){
+@@ -3289,6 +3346,7 @@
+ 	}
+ 
+ 	mutex_lock(&ts->lock);
++	tb_touch_wake(false);
+ 
+ 	NVT_LOG("start\n");
+ 
+@@ -3300,33 +3358,18 @@
+ #if NVT_TOUCH_SUPPORT_HW_RST
+ 	gpio_set_value(ts->reset_gpio, 1);
+ #endif
+-	/*
+-	 * TB371FC Instant Wake:
+-	 * When panel power is preserved across sleep, TDDI SRAM retains its firmware.
+-	 * Check whether firmware is already resident and running in SRAM via a single SPI read (<50us).
+-	 * If resident (state >= RESET_STATE_INIT), skip the 186ms SPI firmware download.
+-	 * If not resident (cold boot or ESD recovery), execute the download.
+-	 */
+-	{
+-		bool need_fw_download = true;
+-		if (0 && ts->fw_update_stat) {
+-			uint8_t state_buf[8] = {0};
+-			nvt_set_page(ts->mmap->EVENT_BUF_ADDR | EVENT_MAP_RESET_COMPLETE);
+-			state_buf[0] = EVENT_MAP_RESET_COMPLETE;
+-			if (CTP_SPI_READ(ts->client, state_buf, 6) == 0) {
+-				if (state_buf[1] >= RESET_STATE_INIT && state_buf[1] <= RESET_STATE_MAX) {
+-					NVT_LOG("FW resident in SRAM (0x%02X), instant wake!\n", state_buf[1]);
+-					need_fw_download = false;
+-				}
+-			}
+-		}
+-		if (need_fw_download) {
+-			NVT_LOG("FW not resident, downloading firmware...\n");
+-			if (nvt_update_firmware(BOOT_UPDATE_FIRMWARE_NAME)) {
+-				NVT_ERR("download firmware failed\n");
+-			}
+-		}
+-	}
++	/* Reset invalidates SRAM. Keep the existing three download attempts. */
++	cached = nvt_boot_fw_cached();
++	ret = nvt_update_firmware(BOOT_UPDATE_FIRMWARE_NAME);
++	tb_touch_failed = ret != 0;
++	if (ret) {
++		ts->fw_update_stat = 0;
++		if (cached && nvt_fwu_wq)
++			queue_delayed_work(nvt_fwu_wq, &tb_touch_retry, msecs_to_jiffies(350));
++	}
++	NVT_LOG("TB371FC V10 touch cache=%d rc=%d vote=%d elapsed=%lldms\n",
++		cached, ret, tb_wake_vote,
++		(long long)ktime_ms_delta(ktime_get_boottime(), began));
+ 
+ //#if !WAKEUP_GESTURE
+ 	nvt_irq_enable(true);
+@@ -3338,9 +3381,11 @@
+ 			msecs_to_jiffies(NVT_TOUCH_ESD_CHECK_PERIOD));
+ #endif /* #if NVT_TOUCH_ESD_PROTECT */
+ 
+-	bTouchIsAwake = 1;
++	WRITE_ONCE(bTouchIsAwake, ret == 0);
+ 
+ 	mutex_unlock(&ts->lock);
++	if (ret)
++		return ret;
+ #if NVT_CUST_PROC_CMD
+ 	queue_work(nvt_fwu_wq, &ts_restore_cmd_work);
+ #endif
+@@ -3522,8 +3567,8 @@
+ {
+ 	pr_info("%s:++\n", __func__);
+ 
+-	ts->dev_pm_suspend = true;
+ 	reinit_completion(&ts->dev_pm_resume_completion);
++	smp_store_release(&ts->dev_pm_suspend, true);
+ 
+ 	pr_info("%s:--\n", __func__);
+ 	return 0;
+@@ -3533,8 +3578,8 @@
+ {
+ 	pr_info("%s:++\n", __func__);
+ 
+-	ts->dev_pm_suspend = false;
+-	complete(&ts->dev_pm_resume_completion);
++	smp_store_release(&ts->dev_pm_suspend, false);
++	complete_all(&ts->dev_pm_resume_completion);
+ 
+ 	if (nvt_hall_pm == 1 && nvt_gesture_flag == 1 && nvt_hall_pm_status == 0) {
+ 		if ( gpio_get_value(1275) == 0) {
 --- a/techpack/display/msm/dsi/dsi_panel.c
 +++ b/techpack/display/msm/dsi/dsi_panel.c
 @@ -464,11 +464,20 @@
@@ -282,13 +441,6 @@
  	usleep_range(100000, 101000);
  #endif
  
-```
-
-### 2.2 화면 OFF 뒤 첫 그리기 구간 부스트
-
-`drivers/cpufreq/cpu-boost.c`는 꺼진 시간이 60초 이상일 때만 설정된 입력 부스트를 재사용해 최대 1,450ms 창을 연장한다. 강제 주파수나 열 제한은 바꾸지 않는다.
-
-```diff
 --- a/drivers/cpufreq/cpu-boost.c
 +++ b/drivers/cpufreq/cpu-boost.c
 @@ -203,6 +203,42 @@
@@ -361,13 +513,6 @@
  }
  
  static int cpuboost_input_connect(struct input_handler *handler,
-```
-
-### 2.3 바뀌지 않은 OFF DSI 파이프라인의 reset/replay 생략
-
-`techpack/display/msm/sde/sde_kms.c`는 모든 modeset 잠금을 잡은 상태에서, 바뀌지 않은 OFF DSI 파이프라인에만 OEM 복원 경로의 reset/replay를 건너뛴다. LP·외부·활성 화면이나 바뀐 상태는 기존 경로를 따른다.
-
-```diff
 --- a/techpack/display/msm/sde/sde_kms.c
 +++ b/techpack/display/msm/sde/sde_kms.c
 @@ -3036,6 +3036,54 @@
@@ -424,9 +569,7 @@
 +
  static int sde_kms_pm_resume(struct device *dev)
  {
-```
-
-```diff
+ 	struct drm_device *ddev;
 @@ -3053,8 +3101,6 @@
  	sde_kms = to_sde_kms(ddev_to_msm_kms(ddev));
  
@@ -460,13 +603,464 @@
  	if (sde_kms->suspend_state) {
 ```
 
-## 3. ksmbd의 4.19 호환층
+## 2. ksmbd 4.19 포트 diff 전체
 
-### 3.1 xarray 대체 맵 `tb419.h`
-
-새 ksmbd는 xarray를 쓰지만 4.19에는 해당 API가 없다. `tb419.h`는 포인터 항목 전용 radix-tree 맵을 세션·채널·RPC·tree 연결에 제공한다. 콜백 도중 슬롯을 오래 잡지 않는다는 전제는 주석에 그대로 남아 있다.
+변경 파일은 xarray→radix-tree 호환 맵(`tb419.h`), 연결·세션·tree 연결·RPC 맵 전환, SMB1/SMB2 호환 조정, Generic Netlink 정책, VFS POSIX 잠금 API와 Kconfig crypto 선택이다. 파일별 요약은 [K27](../kernel/K27.md)에 있다.
 
 ```diff
+diff --git a/Kconfig b/Kconfig
+index d87bc3b..72e3e35 100644
+--- a/Kconfig
++++ b/Kconfig
+@@ -10,7 +10,7 @@ config SMB_SERVER
+ 	select CRYPTO_MD5
+ 	select CRYPTO_HMAC
+ 	select CRYPTO_ECB
+-	select CRYPTO_LIB_DES
++	select CRYPTO_DES
+ 	select CRYPTO_SHA256
+ 	select CRYPTO_CMAC
+ 	select CRYPTO_SHA512
+diff --git a/connection.c b/connection.c
+index 445b53c..1fe3c4e 100644
+--- a/connection.c
++++ b/connection.c
+@@ -39,7 +39,7 @@ void ksmbd_conn_free(struct ksmbd_conn *conn)
+ 	hash_del(&conn->hlist);
+ 	up_write(&conn_list_lock);
+ 
+-	xa_destroy(&conn->sessions);
++	tb_destroy(&conn->sessions);
+ 	kvfree(conn->request_buf);
+ 	kfree(conn->preauth_info);
+ 	if (atomic_dec_and_test(&conn->refcnt)) {
+@@ -89,7 +89,7 @@ struct ksmbd_conn *ksmbd_conn_alloc(void)
+ 	spin_lock_init(&conn->request_lock);
+ 	spin_lock_init(&conn->credits_lock);
+ 	ida_init(&conn->async_ida);
+-	xa_init(&conn->sessions);
++	tb_init(&conn->sessions);
+ 
+ 	spin_lock_init(&conn->llist_lock);
+ 	INIT_LIST_HEAD(&conn->lock_list);
+@@ -182,7 +182,7 @@ void ksmbd_all_conn_set_status(u64 sess_id, u32 status)
+ 
+ 	down_read(&conn_list_lock);
+ 	hash_for_each(conn_list, bkt, conn, hlist) {
+-		if (conn->binding || xa_load(&conn->sessions, sess_id))
++		if (conn->binding || tb_load(&conn->sessions, sess_id))
+ 			WRITE_ONCE(conn->status, status);
+ 	}
+ 	up_read(&conn_list_lock);
+@@ -205,7 +205,7 @@ retry_idle:
+ 
+ 	down_read(&conn_list_lock);
+ 	hash_for_each(conn_list, bkt, conn, hlist) {
+-		if (conn->binding || xa_load(&conn->sessions, sess_id)) {
++		if (conn->binding || tb_load(&conn->sessions, sess_id)) {
+ 			if (conn == curr_conn)
+ 				rcount = 2;
+ 			if (atomic_read(&conn->req_running) >= rcount) {
+diff --git a/connection.h b/connection.h
+index 78633ad..93f839e 100644
+--- a/connection.h
++++ b/connection.h
+@@ -6,6 +6,7 @@
+ #ifndef __KSMBD_CONNECTION_H__
+ #define __KSMBD_CONNECTION_H__
+ 
++#include "tb419.h"
+ #include <linux/list.h>
+ #include <linux/ip.h>
+ #include <net/sock.h>
+@@ -60,7 +61,7 @@ struct ksmbd_conn {
+ 	struct hlist_node		hlist;
+ 	struct rw_semaphore		session_lock;
+ 	/* smb session 1 per user */
+-	struct xarray			sessions;
++	struct tb_map			sessions;
+ 	unsigned long			last_active;
+ 	/* How many request are running currently */
+ 	atomic_t			req_running;
+diff --git a/mgmt/tree_connect.c b/mgmt/tree_connect.c
+index d3483d9..e51cc95 100644
+--- a/mgmt/tree_connect.c
++++ b/mgmt/tree_connect.c
+@@ -5,7 +5,7 @@
+ 
+ #include <linux/list.h>
+ #include <linux/slab.h>
+-#include <linux/xarray.h>
++#include "../tb419.h"
+ 
+ #include "../transport_ipc.h"
+ #include "../connection.h"
+@@ -79,7 +79,7 @@ ksmbd_tree_conn_connect(struct ksmbd_work *work, const char *share_name)
+ 	status.tree_conn = tree_conn;
+ 	atomic_set(&tree_conn->refcount, 1);
+ 
+-	ret = xa_err(xa_store(&sess->tree_conns, tree_conn->id, tree_conn,
++	ret = tb_err(tb_store(&sess->tree_conns, tree_conn->id, tree_conn,
+ 			      KSMBD_DEFAULT_GFP));
+ 	if (ret) {
+ 		status.ret = -ENOMEM;
+@@ -109,7 +109,7 @@ int ksmbd_tree_conn_disconnect(struct ksmbd_session *sess,
+ 	int ret;
+ 
+ 	write_lock(&sess->tree_conns_lock);
+-	xa_erase(&sess->tree_conns, tree_conn->id);
++	tb_erase(&sess->tree_conns, tree_conn->id);
+ 	write_unlock(&sess->tree_conns_lock);
+ 
+ 	ret = ksmbd_ipc_tree_disconnect_request(sess->id, tree_conn->id);
+@@ -126,7 +126,7 @@ struct ksmbd_tree_connect *ksmbd_tree_conn_lookup(struct ksmbd_session *sess,
+ 	struct ksmbd_tree_connect *tcon;
+ 
+ 	read_lock(&sess->tree_conns_lock);
+-	tcon = xa_load(&sess->tree_conns, id);
++	tcon = tb_load(&sess->tree_conns, id);
+ 	if (tcon) {
+ 		if (tcon->t_state != TREE_CONNECTED)
+ 			tcon = NULL;
+@@ -147,7 +147,7 @@ int ksmbd_tree_conn_session_logoff(struct ksmbd_session *sess)
+ 	if (!sess)
+ 		return -EINVAL;
+ 
+-	xa_for_each(&sess->tree_conns, id, tc) {
++	tb_for_each(&sess->tree_conns, id, tc) {
+ 		write_lock(&sess->tree_conns_lock);
+ 		if (tc->t_state == TREE_DISCONNECTED) {
+ 			write_unlock(&sess->tree_conns_lock);
+@@ -159,6 +159,6 @@ int ksmbd_tree_conn_session_logoff(struct ksmbd_session *sess)
+ 
+ 		ret |= ksmbd_tree_conn_disconnect(sess, tc);
+ 	}
+-	xa_destroy(&sess->tree_conns);
++	tb_destroy(&sess->tree_conns);
+ 	return ret;
+ }
+diff --git a/mgmt/user_session.c b/mgmt/user_session.c
+index 977ea3e..e190b6c 100644
+--- a/mgmt/user_session.c
++++ b/mgmt/user_session.c
+@@ -6,7 +6,7 @@
+ #include <linux/list.h>
+ #include <linux/slab.h>
+ #include <linux/rwsem.h>
+-#include <linux/xarray.h>
++#include "../tb419.h"
+ 
+ #include "ksmbd_ida.h"
+ #include "user_session.h"
+@@ -32,12 +32,12 @@ static void free_channel_list(struct ksmbd_session *sess)
+ 	struct channel *chann;
+ 	unsigned long index;
+ 
+-	xa_for_each(&sess->ksmbd_chann_list, index, chann) {
+-		xa_erase(&sess->ksmbd_chann_list, index);
++	tb_for_each(&sess->ksmbd_chann_list, index, chann) {
++		tb_erase(&sess->ksmbd_chann_list, index);
+ 		kfree(chann);
+ 	}
+ 
+-	xa_destroy(&sess->ksmbd_chann_list);
++	tb_destroy(&sess->ksmbd_chann_list);
+ }
+ 
+ static void __session_rpc_close(struct ksmbd_session *sess,
+@@ -57,16 +57,16 @@ static void __session_rpc_close(struct ksmbd_session *sess,
+ static void ksmbd_session_rpc_clear_list(struct ksmbd_session *sess)
+ {
+ 	struct ksmbd_session_rpc *entry;
+-	long index;
++	unsigned long index;
+ 
+ 	down_write(&sess->rpc_lock);
+-	xa_for_each(&sess->rpc_handle_list, index, entry) {
+-		xa_erase(&sess->rpc_handle_list, index);
++	tb_for_each(&sess->rpc_handle_list, index, entry) {
++		tb_erase(&sess->rpc_handle_list, index);
+ 		__session_rpc_close(sess, entry);
+ 	}
+ 	up_write(&sess->rpc_lock);
+ 
+-	xa_destroy(&sess->rpc_handle_list);
++	tb_destroy(&sess->rpc_handle_list);
+ }
+ 
+ static int __rpc_method(char *rpc_name)
+@@ -110,15 +110,15 @@ int ksmbd_session_rpc_open(struct ksmbd_session *sess, char *rpc_name)
+ 		goto free_entry;
+ 
+ 	down_write(&sess->rpc_lock);
+-	old = xa_store(&sess->rpc_handle_list, id, entry, KSMBD_DEFAULT_GFP);
+-	if (xa_is_err(old)) {
++	old = tb_store(&sess->rpc_handle_list, id, entry, KSMBD_DEFAULT_GFP);
++	if (tb_is_err(old)) {
+ 		up_write(&sess->rpc_lock);
+ 		goto free_id;
+ 	}
+ 
+ 	resp = ksmbd_rpc_open(sess, id);
+ 	if (!resp) {
+-		xa_erase(&sess->rpc_handle_list, entry->id);
++		tb_erase(&sess->rpc_handle_list, entry->id);
+ 		up_write(&sess->rpc_lock);
+ 		goto free_id;
+ 	}
+@@ -138,7 +138,7 @@ void ksmbd_session_rpc_close(struct ksmbd_session *sess, int id)
+ 	struct ksmbd_session_rpc *entry;
+ 
+ 	down_write(&sess->rpc_lock);
+-	entry = xa_erase(&sess->rpc_handle_list, id);
++	entry = tb_erase(&sess->rpc_handle_list, id);
+ 	if (entry)
+ 		__session_rpc_close(sess, entry);
+ 	up_write(&sess->rpc_lock);
+@@ -149,7 +149,7 @@ int ksmbd_session_rpc_method(struct ksmbd_session *sess, int id)
+ 	struct ksmbd_session_rpc *entry;
+ 
+ 	lockdep_assert_held(&sess->rpc_lock);
+-	entry = xa_load(&sess->rpc_handle_list, id);
++	entry = tb_load(&sess->rpc_handle_list, id);
+ 
+ 	return entry ? entry->method : 0;
+ }
+@@ -192,12 +192,12 @@ static void ksmbd_expire_session(struct ksmbd_conn *conn)
+ 
+ 	down_write(&sessions_table_lock);
+ 	down_write(&conn->session_lock);
+-	xa_for_each(&conn->sessions, id, sess) {
++	tb_for_each(&conn->sessions, id, sess) {
+ 		if (atomic_read(&sess->refcnt) <= 1 &&
+ 		    (sess->state != SMB2_SESSION_VALID ||
+ 		     time_after(jiffies,
+ 			       sess->last_active + SMB2_SESSION_TIMEOUT))) {
+-			xa_erase(&conn->sessions, sess->id);
++			tb_erase(&conn->sessions, sess->id);
+ #ifdef CONFIG_SMB_INSECURE_SERVER
+ 			if (hash_hashed(&sess->hlist))
+ 				hash_del(&sess->hlist);
+@@ -218,14 +218,14 @@ int ksmbd_session_register(struct ksmbd_conn *conn,
+ 	sess->dialect = conn->dialect;
+ 	memcpy(sess->ClientGUID, conn->ClientGUID, SMB2_CLIENT_GUID_SIZE);
+ 	ksmbd_expire_session(conn);
+-	return xa_err(xa_store(&conn->sessions, sess->id, sess, KSMBD_DEFAULT_GFP));
++	return tb_err(tb_store(&conn->sessions, sess->id, sess, KSMBD_DEFAULT_GFP));
+ }
+ 
+ static int ksmbd_chann_del(struct ksmbd_conn *conn, struct ksmbd_session *sess)
+ {
+ 	struct channel *chann;
+ 
+-	chann = xa_erase(&sess->ksmbd_chann_list, (long)conn);
++	chann = tb_erase(&sess->ksmbd_chann_list, (long)conn);
+ 	if (!chann)
+ 		return -ENOENT;
+ 
+@@ -245,7 +245,7 @@ void ksmbd_sessions_deregister(struct ksmbd_conn *conn)
+ 
+ 		hash_for_each_safe(sessions_table, bkt, tmp, sess, hlist) {
+ 			if (!ksmbd_chann_del(conn, sess) &&
+-			    xa_empty(&sess->ksmbd_chann_list)) {
++			    tb_empty(&sess->ksmbd_chann_list)) {
+ #ifdef CONFIG_SMB_INSECURE_SERVER
+ 				if (hash_hashed(&sess->hlist))
+ 					hash_del(&sess->hlist);
+@@ -253,7 +253,7 @@ void ksmbd_sessions_deregister(struct ksmbd_conn *conn)
+ 				hash_del(&sess->hlist);
+ #endif
+ 				down_write(&conn->session_lock);
+-				xa_erase(&conn->sessions, sess->id);
++				tb_erase(&conn->sessions, sess->id);
+ 				up_write(&conn->session_lock);
+ 				if (atomic_dec_and_test(&sess->refcnt))
+ 					ksmbd_session_destroy(sess);
+@@ -262,18 +262,18 @@ void ksmbd_sessions_deregister(struct ksmbd_conn *conn)
+ 	}
+ 
+ 	down_write(&conn->session_lock);
+-	xa_for_each(&conn->sessions, id, sess) {
++	tb_for_each(&conn->sessions, id, sess) {
+ 		unsigned long chann_id;
+ 		struct channel *chann;
+ 
+-		xa_for_each(&sess->ksmbd_chann_list, chann_id, chann) {
++		tb_for_each(&sess->ksmbd_chann_list, chann_id, chann) {
+ 			if (chann->conn != conn)
+ 				ksmbd_conn_set_exiting(chann->conn);
+ 		}
+ 
+ 		ksmbd_chann_del(conn, sess);
+-		if (xa_empty(&sess->ksmbd_chann_list)) {
+-			xa_erase(&conn->sessions, sess->id);
++		if (tb_empty(&sess->ksmbd_chann_list)) {
++			tb_erase(&conn->sessions, sess->id);
+ #ifdef CONFIG_SMB_INSECURE_SERVER
+ 			if (hash_hashed(&sess->hlist))
+ 				hash_del(&sess->hlist);
+@@ -294,7 +294,7 @@ bool is_ksmbd_session_in_connection(struct ksmbd_conn *conn,
+ 	struct ksmbd_session *sess;
+ 
+ 	down_read(&conn->session_lock);
+-	sess = xa_load(&conn->sessions, id);
++	sess = tb_load(&conn->sessions, id);
+ 	if (sess) {
+ 		up_read(&conn->session_lock);
+ 		return true;
+@@ -310,7 +310,7 @@ struct ksmbd_session *ksmbd_session_lookup(struct ksmbd_conn *conn,
+ 	struct ksmbd_session *sess;
+ 
+ 	down_read(&conn->session_lock);
+-	sess = xa_load(&conn->sessions, id);
++	sess = tb_load(&conn->sessions, id);
+ 	if (sess) {
+ 		sess->last_active = jiffies;
+ 		ksmbd_user_session_get(sess);
+@@ -469,9 +469,9 @@ static struct ksmbd_session *__session_create(int protocol)
+ 	sess->last_active = jiffies;
+ 	sess->state = SMB2_SESSION_IN_PROGRESS;
+ 	set_session_flag(sess, protocol);
+-	xa_init(&sess->tree_conns);
+-	xa_init(&sess->ksmbd_chann_list);
+-	xa_init(&sess->rpc_handle_list);
++	tb_init(&sess->tree_conns);
++	tb_init(&sess->ksmbd_chann_list);
++	tb_init(&sess->rpc_handle_list);
+ 	sess->sequence_number = 1;
+ 	rwlock_init(&sess->tree_conns_lock);
+ 	atomic_set(&sess->refcnt, 2);
+diff --git a/mgmt/user_session.h b/mgmt/user_session.h
+index 6b68d08..4fdaec7 100644
+--- a/mgmt/user_session.h
++++ b/mgmt/user_session.h
+@@ -7,7 +7,7 @@
+ #define __USER_SESSION_MANAGEMENT_H__
+ 
+ #include <linux/hashtable.h>
+-#include <linux/xarray.h>
++#include "../tb419.h"
+ 
+ #include "../smb_common.h"
+ #include "../ntlmssp.h"
+@@ -52,10 +52,10 @@ struct ksmbd_session {
+ 	char				sess_key[CIFS_KEY_SIZE];
+ 
+ 	struct hlist_node		hlist;
+-	struct xarray			ksmbd_chann_list;
+-	struct xarray			tree_conns;
++	struct tb_map			ksmbd_chann_list;
++	struct tb_map			tree_conns;
+ 	struct ida			tree_conn_ida;
+-	struct xarray			rpc_handle_list;
++	struct tb_map			rpc_handle_list;
+ 
+ 	__u8				smb3encryptionkey[SMB3_ENC_DEC_KEY_SIZE];
+ 	__u8				smb3decryptionkey[SMB3_ENC_DEC_KEY_SIZE];
+diff --git a/smb1pdu.c b/smb1pdu.c
+index 4b37925..292d441 100644
+--- a/smb1pdu.c
++++ b/smb1pdu.c
+@@ -330,7 +330,7 @@ int smb_check_user_session(struct ksmbd_work *work)
+ 	if (!ksmbd_conn_good(conn))
+ 		return -EINVAL;
+ 
+-	if (xa_empty(&conn->sessions)) {
++	if (tb_empty(&conn->sessions)) {
+ 		ksmbd_debug(SMB, "NO sessions registered\n");
+ 		return -EINVAL;
+ 	}
+@@ -367,7 +367,7 @@ int smb_get_ksmbd_tcon(struct ksmbd_work *work)
+ 		return 0;
+ 	}
+ 
+-	if (xa_empty(&work->sess->tree_conns)) {
++	if (tb_empty(&work->sess->tree_conns)) {
+ 		ksmbd_debug(SMB, "NO tree connected\n");
+ 		return -ENOENT;
+ 	}
+@@ -1375,7 +1375,7 @@ out_err:
+ 	rsp->resp.hdr.WordCount = 0;
+ 	rsp->resp.ByteCount = 0;
+ 	if (rc < 0 && sess) {
+-		xa_erase(&conn->sessions, sess->id);
++		tb_erase(&conn->sessions, sess->id);
+ 		hash_del(&sess->hlist);
+ 		ksmbd_session_destroy(sess);
+ 		work->sess = NULL;
+diff --git a/smb2pdu.c b/smb2pdu.c
+index 9175851..2c10bba 100644
+--- a/smb2pdu.c
++++ b/smb2pdu.c
+@@ -84,7 +84,7 @@ static inline bool check_session_id(struct ksmbd_conn *conn, u64 id)
+ 
+ struct channel *lookup_chann_list(struct ksmbd_session *sess, struct ksmbd_conn *conn)
+ {
+-	return xa_load(&sess->ksmbd_chann_list, (long)conn);
++	return tb_load(&sess->ksmbd_chann_list, (long)conn);
+ }
+ 
+ /**
+@@ -107,7 +107,7 @@ int smb2_get_ksmbd_tcon(struct ksmbd_work *work)
+ 		return 0;
+ 	}
+ 
+-	if (xa_empty(&work->sess->tree_conns)) {
++	if (tb_empty(&work->sess->tree_conns)) {
+ 		ksmbd_debug(SMB, "NO tree connected\n");
+ 		return -ENOENT;
+ 	}
+@@ -1576,11 +1576,11 @@ binding_session:
+ 				return -ENOMEM;
+ 
+ 			chann->conn = conn;
+-			old = xa_store(&sess->ksmbd_chann_list, (long)conn, chann,
++			old = tb_store(&sess->ksmbd_chann_list, (long)conn, chann,
+ 					KSMBD_DEFAULT_GFP);
+-			if (xa_is_err(old)) {
++			if (tb_is_err(old)) {
+ 				kfree(chann);
+-				return xa_err(old);
++				return tb_err(old);
+ 			}
+ 		}
+ 	}
+@@ -1675,11 +1675,11 @@ binding_session:
+ 				return -ENOMEM;
+ 
+ 			chann->conn = conn;
+-			old = xa_store(&sess->ksmbd_chann_list, (long)conn,
++			old = tb_store(&sess->ksmbd_chann_list, (long)conn,
+ 					chann, KSMBD_DEFAULT_GFP);
+-			if (xa_is_err(old)) {
++			if (tb_is_err(old)) {
+ 				kfree(chann);
+-				return xa_err(old);
++				return tb_err(old);
+ 			}
+ 		}
+ 	}
+@@ -8410,7 +8410,8 @@ static __be32 idev_ipv4_address(struct in_device *idev)
+ 	struct in_ifaddr *ifa;
+ 
+ 	rcu_read_lock();
+-	in_dev_for_each_ifa_rcu(ifa, idev) {
++	for (ifa = rcu_dereference(idev->ifa_list); ifa;
++	     ifa = rcu_dereference(ifa->ifa_next)) {
+ 		if (ifa->ifa_flags & IFA_F_SECONDARY)
+ 			continue;
+ 
+@@ -9007,7 +9008,9 @@ int smb2_ioctl(struct ksmbd_work *work)
+ 		 * the flag DUPLICATE_EXTENTS_DATA_EX_SOURCE_ATOMIC is set.
+ 		 */
+ 		cloned = vfs_clone_file_range(fp_in->filp, src_off,
+-					      fp_out->filp, dst_off, length, 0);
++					      fp_out->filp, dst_off, length);
++		if (!cloned)
++			cloned = length;
+ 		if (cloned == -EXDEV || cloned == -EOPNOTSUPP) {
+ 			ret = -EOPNOTSUPP;
+ 			goto dup_ext_out;
 diff --git a/tb419.h b/tb419.h
 new file mode 100755
 index 0000000..e4688a2
@@ -584,11 +1178,6 @@ index 0000000..e4688a2
 +#endif
 +#endif
 +#endif
-```
-
-### 3.2 Generic Netlink 정책 등록
-
-```diff
 diff --git a/transport_ipc.c b/transport_ipc.c
 index dcda56c..40daea7 100644
 --- a/transport_ipc.c
@@ -605,13 +1194,6 @@ index dcda56c..40daea7 100644
  }
  
  static int rpc_context_flags(struct ksmbd_session *sess)
-```
-
-### 3.3 POSIX 잠금 API 호환
-
-`vfs.c`는 4.19의 `fl_next`·`posix_unblock_lock`을 사용하도록 대기·해제 경로를 맞춘다.
-
-```diff
 diff --git a/vfs.c b/vfs.c
 index d409ca4..1d1216b 100644
 --- a/vfs.c
@@ -644,9 +1226,10 @@ index d409ca4..1d1216b 100644
  #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
 ```
 
-## 4. 확인 범위와 한계
+## 3. 확인 범위와 한계
 
-- `v10.diff`의 변경은 [V10 상세](../kernel/V10.md)의 절전·터치 절에 요약했다. PC 정적·모의 검증과 이전 실기 관찰이 근거이며, r29 공개 뒤 추가 실기기 조작은 하지 않았다.
-- ksmbd 포트는 R14.2의 최종 r29 소스에서 빌드됐다. 4.19 호환을 위해 xarray뿐 아니라 VFS file lock, `in_dev_for_each_ifa_rcu`, `vfs_clone_file_range`, Generic Netlink 정책 주변을 함께 조정했다.
+- V10의 디스플레이·터치·부스트 변경은 PC 정적·모의 검증과 V10 이전 실기 관찰이 근거다. 최종 r29 공개 뒤 추가 실기기 조작은 하지 않았다.
+- ksmbd 포트는 최종 r29 소스에서 빌드됐다. 4.19 호환을 위해 xarray뿐 아니라 VFS file lock, `in_dev_for_each_ifa_rcu`, `vfs_clone_file_range`, Generic Netlink 정책 주변을 함께 조정했다.
 - 삼성 `ksmbd.tools` 3.5.3과의 정적 IPC 대조는 이벤트 17종·플래그 23개·오프셋 36곳을 확인했을 뿐, 실제 공유 연결·SELinux 허용·승인 화면·네트워크 경로를 보장하지 않는다.
-- 이 발췌는 소스 기록이며 완전한 빌드 절차·비공개 키·서명 설정을 포함하지 않는다. 다른 기기나 커널 버전에 적용할 때는 대상 커널의 API와 해당 GPL 조건을 먼저 확인한다.
+- 커널 모듈 심볼 13,593개 대조·BTF·AVB·KMI 서명 검증은 [V10 상세](../kernel/V10.md)와 [K28](../kernel/K28.md)에 있다.
+- 이 문서는 소스 기록이며 완전한 빌드 절차·비공개 키·서명 설정을 포함하지 않는다. 다른 기기나 커널 버전에 적용할 때는 대상 커널의 API와 해당 GPL 조건을 먼저 확인한다.

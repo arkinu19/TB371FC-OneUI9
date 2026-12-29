@@ -6,7 +6,7 @@
 |---|---|---|
 | 초기 커널 Original–V3.2 | 보호 범위를 제외한 보존 8 diff/12 소스 경로; 17 근거 ID, 실제 코드 블록 30 | [초기 커널 실제 코드](../kernel-code/K-EARLY-VERIFIED-CODE.md) |
 | 후기 커널 V4–V6 | 33 근거 ID 중 실제 코드 29, 미인용/부재 4; 블록 38 | [V4–V6 실제 코드](../kernel-patches/K4-K6-CODE-SNIPPETS.md) |
-| V10 커널 (R14.2) | 디스플레이·터치·부스트 diff 6파일과 ksmbd 4.19 포트 diff 11파일의 전체 hunk | [V10 실제 코드](../kernel-code/K-V10-VERIFIED-CODE.md) |
+| V10 커널 (R14.2) | V9→V10: 디스플레이·터치·부스트 diff 6파일, ksmbd 74파일 트리와 4.19 포트 diff 11파일, platform 5개 텍스트+이미지 갱신, 설정 4개 옵션. diff 전체 hunk와 설정·플랫폼 대조 | [V10 실제 코드](../kernel-code/K-V10-VERIFIED-CODE.md) |
 | R14.2 OTA 앱 143 | R14.1 원본 138→R14.2 143 Java. `final-src/java` 기준 추가 5·변경 35·동일 103·삭제 0과 서비스·데몬·펜·시스템 스크립트 변경 대조. 실제 변경 코드 발췌와 공개 소스(Java 143·`res/` 18·매니페스트 발췌) | [R14.2 소스 변경 대조](OTA-R14.2-VERIFIED-CODE.md) · [R14.2 릴리스](../rom/R14.2.md) · [OTA 공개 소스](../../OTA/README.md) |
 | 초기 ROM→R9.3 | 26 근거 ID 중 실제 코드 17, 부재 또는 미인용 9; 블록 22 | [초기 ROM 실제 코드](ER-VERIFIED-CODE.md) |
 | 후기 ROM·OTA 및 앞선 앱 후보 | 20 근거 ID 중 15, 5 미인용; 블록 19 | [후기 ROM·OTA 실제 코드](LP-VERIFIED-CODE.md) |

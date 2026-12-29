@@ -1,19 +1,23 @@
-# V10 커널에서 실제로 바뀐 코드
+# V10 커널에서 실제로 바뀐 코드와 소스 델타
 
-[커널 기능 목차](../01-ONEUI-KERNEL-INVENTORY.md) · [V10 커널 상세](../kernel/V10.md) · [초기 커널 실제 코드](K-EARLY-VERIFIED-CODE.md)
+[커널 기능 목차](../01-ONEUI-KERNEL-INVENTORY.md) · [V10 커널 상세](../kernel/V10.md) · [초기 커널 실제 코드](K-EARLY-VERIFIED-CODE.md) · [R14.2 소스 변경 대조](../rom-code/OTA-R14.2-VERIFIED-CODE.md)
 
-아래는 R14.2용 V10 커널에 보존된 두 변경 diff의 **전체 hunk**다. `-`는 수정 전 삭제 행, `+`는 수정 후 추가 행, 앞 공백은 원본 문맥이다. 이 문서는 선택 발췌본이 아니라 두 diff 파일의 모든 줄을 그대로 옮겼다. 각 파일의 기능 설명과 검증 범위는 [V10 커널 상세](../kernel/V10.md)와 [K25](../kernel/K25.md)·[K26](../kernel/K26.md)·[K27](../kernel/K27.md)·[K28](../kernel/K28.md)에 있다.
+이 문서는 **V9 최종 원본(`kernel-v9-editor`, #101/#102)**에서 **V10 최종 원본(`kernel-v10-r29`, #109/#110)**으로 넘어가며 보존된 커널 소스·플랫폼·설정 변경을 정리한다. V10 원본 트리는 V9 트리를 기반으로 다음을 적용한 것이다.
 
-- **디스플레이·터치·부스트 diff:** `v10.diff` 17732바이트, SHA-256 `2d9c2095fbfd4142f88a2fa0a7c1f09e756ca556926391ca82f4aff8a1273847`. 6개 파일: `nt36xxx.h`, `nt36xxx_fw_update.c`, `nt36xxx.c`, `dsi_panel.c`, `cpu-boost.c`, `sde_kms.c`.
-- **ksmbd 4.19 포트 diff:** `all-changes.diff` 18516바이트, SHA-256 `1d163db1022c80960de4ccaa36c5ba329d64dc7a87773b0ddc52b537c8dec3c7`. 11개 파일: `Kconfig`, `connection.c`, `connection.h`, `mgmt/tree_connect.c`, `mgmt/user_session.c`, `mgmt/user_session.h`, `smb1pdu.c`, `smb2pdu.c`, `tb419.h`, `transport_ipc.c`, `vfs.c`.
+| V10 구성 요소 | 내용 | 이 문서의 위치 |
+| --- | --- | --- |
+| 절전·터치·디스플레이·부스트 | `v10.diff` 6개 파일. NT36532 터치 펌웨어 보관·복구와 suspend/wake 경합, DSI panel bias 보존, SDE OFF 파이프라인 유지, CPU blank 부스트 | [1장](#v10-main-diff) — 전체 hunk |
+| ksmbd 4.19 포트 | `port/ksmbd` 폴더 74개 파일을 `fs/ksmbd`로 복사하고, 그중 4.19 호환 수정 11개 파일을 `all-changes.diff`로 기록. `fs/Kconfig`·`fs/Makefile` 연결 | [2장](#v10-ksmbd-diff) — 전체 hunk |
+| V9→V10 플랫폼 | `platform/abi.inc`, `install.py`, `r25_config.py`, `verify.sh`, `volume.json`, `tbntfs.img` 갱신. `bind.inc`·`vendor-build.prop` 동일 | [3장](#v10-platform-diff) — 텍스트 전체 diff |
+| 커널 설정 | V9 `.config` 대비 4개 옵션 활성화. SMB1·SMB Direct·CIFS insecure legacy 비활성 | [4장](#v10-config-diff) |
+| 빌드 산출물 | Image, System.map, KOTA, KMI, 서명·해시 | 이 문서에서 소스와 분리해 기록 |
 
-**집계:** V10은 별도 커널 릴리스다. 두 diff의 모든 hunk를 싣지만 커널 전체 소스 파일이나 빌드 도구·비공개 서명 설정은 포함하지 않는다. 빌드·모듈 심볼·BTF·VM·실기 검증 결과는 [V10 커널 상세](../kernel/V10.md)에 있다.
+**출처와 권리:** 출처는 TB371FC One UI 9 프로젝트에 보존된 V10 소스·diff·설정이다. Linux 커널과 파생 ksmbd 코드에는 해당 GPL 조건이 적용되며, `tb419.h`에는 `GPL-2.0-or-later` SPDX가 명시돼 있다. 라이선스 전문: [GNU GPL v2](../licenses/GPL-2.0.txt). 이 문서는 수정 근거를 보여 주며 독립 빌드용 완전한 패치나 새 라이선스 부여가 아니다.
 
-**출처와 권리:** 발췌 출처는 TB371FC One UI 9 프로젝트에 보존된 V10 변경 diff다. Linux 커널과 파생 ksmbd 코드에는 해당 GPL 조건이 적용되며, 새 파일 `tb419.h`에는 `GPL-2.0-or-later` SPDX가 명시돼 있다. 라이선스 전문: [GNU GPL v2](../licenses/GPL-2.0.txt). 이 문서는 수정의 근거를 보여 주며 독립 빌드용 완전한 패치나 새 라이선스 부여가 아니다.
+<a id="v10-main-diff"></a>
+## 1. 절전·터치·디스플레이·부스트 diff 전체
 
-## 1. 디스플레이·터치·부스트 diff 전체
-
-변경 파일은 NT36532 터치 펌웨어 보관·복구와 suspend/wake 경합, DSI panel bias 보존, CPU blank 부스트 시간 확장, SDE OFF 파이프라인 reset/replay 생략이다. 파일별 요약은 [K25](../kernel/K25.md)·[K26](../kernel/K26.md)에 있다.
+`v10.diff` 17732바이트, SHA-256 `2d9c2095fbfd4142f88a2fa0a7c1f09e756ca556926391ca82f4aff8a1273847`. 6개 파일: `nt36xxx.h`, `nt36xxx_fw_update.c`, `nt36xxx.c`, `dsi_panel.c`, `cpu-boost.c`, `sde_kms.c`. 기능 설명은 [K25](../kernel/K25.md)·[K26](../kernel/K26.md)에 있다.
 
 ```diff
 --- a/drivers/input/touchscreen/nt36532/nt36xxx.h
@@ -603,9 +607,12 @@
  	if (sde_kms->suspend_state) {
 ```
 
-## 2. ksmbd 4.19 포트 diff 전체
+<a id="v10-ksmbd-diff"></a>
+## 2. ksmbd 4.19 포트 전체 diff와 파일 트리
 
-변경 파일은 xarray→radix-tree 호환 맵(`tb419.h`), 연결·세션·tree 연결·RPC 맵 전환, SMB1/SMB2 호환 조정, Generic Netlink 정책, VFS POSIX 잠금 API와 Kconfig crypto 선택이다. 파일별 요약은 [K27](../kernel/K27.md)에 있다.
+`port/all-changes.diff` 18516바이트, SHA-256 `1d163db1022c80960de4ccaa36c5ba329d64dc7a87773b0ddc52b537c8dec3c7`. 변경 11개 파일: `Kconfig`, `connection.c`, `connection.h`, `mgmt/tree_connect.c`, `mgmt/user_session.c`, `mgmt/user_session.h`, `smb1pdu.c`, `smb2pdu.c`, `tb419.h`, `transport_ipc.c`, `vfs.c`.
+
+V10 `prepare.sh`는 `port/ksmbd` 폴더 전체(74개 파일)를 `fs/ksmbd`로 복사하고, `fs/Kconfig`에 `source "fs/ksmbd/Kconfig"`를, `fs/Makefile`에 `obj-$(CONFIG_SMB_SERVER) += ksmbd/`를 추가한다. `all-changes.diff`의 `Kconfig`는 `fs/ksmbd/Kconfig`의 `CRYPTO_LIB_DES`→`CRYPTO_DES` 변경이다. 기능 설명은 [K27](../kernel/K27.md)에 있다.
 
 ```diff
 diff --git a/Kconfig b/Kconfig
@@ -1226,10 +1233,173 @@ index d409ca4..1d1216b 100644
  #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
 ```
 
-## 3. 확인 범위와 한계
+<a id="v10-platform-diff"></a>
+## 3. V9→V10 플랫폼 변경
 
+V9 `platform/`과 V10 `platform/`을 직접 비교했다. 아래 diff에서 가드 파일 경로와 토큰 접두 문자열은 공개 소스 기준으로 가려 `<V9/V10 guard path>`·`<V9/V10 token prefix>`로 표시했다. `bind.inc`와 `vendor-build.prop`는 바이트 단위로 같다. `tbntfs.img`는 텍스트가 아닌 이미지라 diff 대신 `volume.json`의 이미지·스크립트 해시로 확인한다. V9 플랫폼은 R14.1 릴리스(38/142) 기준이고, V10은 R14.2 릴리스(39/143) 기준 토큰·가드·검증 스크립트를 사용한다.
+
+### 3.1 `platform/abi.inc`
+
+```diff
+--- V9/platform/abi.inc
++++ V10/platform/abi.inc
+@@ -6,5 +6,5 @@
+  * pinned read-only single-file bind mounts independent of NTFS overlay status. */
+ #include "tb141_pins.h"
+-#define TB141_ARM "<V9 guard path>"
++#define TB141_ARM "<V10 guard path>"
+ #define SROOT "/system/system"
+ #define TB141_OTA SROOT "/etc/init/xgsi-ota.rc"
+@@ -71,5 +71,5 @@
+ 
+ 	if (!tbntfs_pin(SROOT "/build.prop", mnt, TB141_PROP)) {
+-		pr_info("TB371FC V9: system build.prop differs, keeping original\n");
++		pr_info("TB371FC V10: system build.prop differs, keeping original\n");
+ 		return;
+ 	}
+@@ -89,17 +89,17 @@
+ 			ret = tb141_bind_ro(SLOT "/build.prop", SROOT "/build.prop");
+ 		if (ret)
+-			pr_warn("TB371FC V9: ABI configuration unavailable (%d)\n", ret);
++			pr_warn("TB371FC V10: ABI configuration unavailable (%d)\n", ret);
+ 		else
+-			pr_info("TB371FC V9: mixed ABI requested, awaiting OTA verification\n");
++			pr_info("TB371FC V10: mixed ABI requested, awaiting OTA verification\n");
+ 		return;
+ 	}
+-	pr_info("TB371FC V9: no matching one-boot request, retaining ARM64\n");
++	pr_info("TB371FC V10: no matching one-boot request, retaining ARM64\n");
+ 	ret = tbntfs_ensure_slot();
+ 	if (!ret)
+ 		ret = tb141_bind_ro(SLOT "/build-arm64.prop", SROOT "/build.prop");
+ 	if (ret)
+-		pr_warn("TB371FC V9: attestation property bind failed (%d)\n", ret);
++		pr_warn("TB371FC V10: attestation property bind failed (%d)\n", ret);
+ 	else
+-		pr_info("TB371FC V9: ARM64 attestation properties aligned\n");
++		pr_info("TB371FC V10: ARM64 attestation properties aligned\n");
+ }
+ 
+@@ -119,5 +119,5 @@
+ 	}
+ 	if (!tbntfs_pin(VROOT "/build.prop", vnd.mnt, TB141_VENDOR_PROP)) {
+-		pr_info("TB371FC V9: vendor build.prop differs, keeping original\n");
++		pr_info("TB371FC V10: vendor build.prop differs, keeping original\n");
+ 		goto out;
+ 	}
+@@ -126,7 +126,7 @@
+ 		ret = tb141_bind_ro(SLOT "/vendor.prop", VROOT "/build.prop");
+ 	if (ret)
+-		pr_warn("TB371FC V9: vendor security_patch bind failed (%d)\n", ret);
++		pr_warn("TB371FC V10: vendor security_patch bind failed (%d)\n", ret);
+ 	else
+-		pr_info("TB371FC V9: vendor security_patch aligned to 2026-11-05\n");
++		pr_info("TB371FC V10: vendor security_patch aligned to 2026-11-05\n");
+ out:
+ 	path_put(&vnd);
+```
+
+### 3.2 `platform/install.py`
+
+```diff
+--- V9/platform/install.py
++++ V10/platform/install.py
+@@ -165,6 +165,6 @@
+ def install():
+     dst = Path((K / "location.txt").read_text().strip())
+-    require(re.fullmatch(r"/var/tmp/tb371fc-v9pen-[A-Za-z0-9]+", str(dst)) and
+-            dst.resolve(strict=True) == dst, "Require a separate R25 tree")
++    require(re.fullmatch(r"/var/tmp/tb371fc-v10-r28[A-Za-z0-9]{8}", str(dst)) and
++            dst.resolve(strict=True) == dst, "Require a separate V10 tree")
+     fs = dst / "src/fs"
+     require(fs.resolve(strict=True) == fs, "Redirected source")
+```
+
+### 3.3 `platform/r25_config.py`
+
+```diff
+--- V9/platform/r25_config.py
++++ V10/platform/r25_config.py
+@@ -67,7 +67,9 @@
+     require(set(pins) == set(NAMES) and all(re.fullmatch("[0-9a-f]{64}", p)
+             for p in pins.values()), "Incomplete ABI inputs")
+-    release = json.loads((W / "r14-1-editor/release.json").read_bytes())
++    release = json.loads((W / "r14-2/release.json").read_bytes())
+     require(pins["FRAMEWORK"] == release["framework_sha256"], "Wrong framework")
+-    return "<V9 token prefix>" + ":".join(pins[n] for n in NAMES) + "\n"
++    require((release['version_code'], release['app_code']) == (39,900000143), 'R14.2 metadata')
++    require('[ "$(cat "$receipt")" = 39 ]' in (HERE / 'verify.sh').read_text(), 'R14.2 early version')
++    return "<V10 token prefix>" + ":".join(pins[n] for n in NAMES) + "\n"
+ 
+ 
+```
+
+### 3.4 `platform/verify.sh`
+
+```diff
+--- V9/platform/verify.sh
++++ V10/platform/verify.sh
+@@ -21,5 +21,5 @@
+ [ -f "$receipt" ] && [ ! -L "$receipt" ] || exit 1
+ [ "$(stat -c '%u:%a' "$receipt")" = 0:600 ]
+-[ "$(cat "$receipt")" = 38 ]
++[ "$(cat "$receipt")" = 39 ]
+ [ -x /system/bin/app_process32 ]
+ [ -x /apex/com.android.runtime/bin/linker ]
+```
+
+### 3.5 `platform/volume.json`
+
+```diff
+--- V9/platform/volume.json
++++ V10/platform/volume.json
+@@ -5,9 +5,9 @@
+     "TOUCH": "a40688d6677d8eb1b32bcbbd40cdfcffc6f09084b040b367a3a4b357c1f9defb"
+   },
+-  "header": "5e650cb7763d239da92485437faf4262ddef38ceee2595c5f07ed3a3b11e031e",
++  "header": "8ea15a07a17294b243c04679d355fccd550dbebdae29eb2ed7cba54b4bd1aa14",
+   "sources": {
+-    "abi.inc": "1e75a92e6a9fcda4c176c30996884ad75e04195ff7977d8ba0cb9c39911021fe",
++    "abi.inc": "8995fd9afa371a46d515349a982f8a34c709e5177e53541a791cef520f70b1f4",
+     "bind.inc": "606f820d5d49716140252fb00c4eae813848357506795025e1715c9e67c6d0d0",
+-    "install.py": "9f466f1fd7598ac319aca20b9688106c541be230805b85b00861e298a0b40c57",
++    "install.py": "c1fae7d38d72bcf2c039258a0b28b0884cd3d9afac774cbdbf5f66d1aec530b6",
+     "vendor-build.prop": "c550a60428655ec639db9b304033aaaa1b41917bb72150a33337a26277aad69e"
+   },
+@@ -30,8 +30,8 @@
+     ],
+     "bin/tb141-verify.sh": [
+-      "834b1102ccedd225765249f75d279b561188fc573fdc8f77e11f65eed0aff502",
++      "ea9c9c56265d0edf2f68524f1903371be9808086bf8ff0747f0521a1c4ec4554",
+       "0644"
+     ]
+   },
+-  "image": "a3fd86266c4a8b5ae342cf7cb732076ae196b1c42f5541b39c1c122a622d2b09"
++  "image": "d9bd0fcfce0598d8825c5711718c38e425eaae4397e5efdd2c1db9eaed090535"
+ }
+```
+
+<a id="v10-config-diff"></a>
+## 4. V9→V10 커널 설정
+
+V9 `kernel-v9-editor/verified/*/.config`와 V10 `kernel-v10-r29/verified/*/.config`에서 값이 달라진 비주석 항목은 두 변형 모두 다음 4개다.
+
+| 옵션 | V9 | V10 | 연결 |
+| --- | --- | --- | --- |
+| `CONFIG_CIFS` | 없음 | `y` | CIFS 클라이언트 |
+| `CONFIG_CRYPTO_MD4` | 없음 | `y` | CIFS 인증 |
+| `CONFIG_SMB_SERVER` | 없음 | `y` | 커널 내장 SMB 서버 |
+| `CONFIG_SMB_SERVER_CHECK_CAP_NET_ADMIN` | 없음 | `y` | SMB 서버 관리 권한 검사 |
+
+V10 최종 설정에서 `CONFIG_SMB_INSECURE_SERVER`, `CONFIG_SMB_SERVER_SMBDIRECT`, `CONFIG_CIFS_ALLOW_INSECURE_LEGACY`는 `not set`이다. r28 빌드는 `cifs.config`로 CIFS와 MD4를 먼저 켜고, r29 `prepare.sh`가 `SMB_SERVER`를 켜고 `SMB_INSECURE_SERVER`·`SMB_SERVER_SMBDIRECT`를 끈다. r29 `build.sh`는 V10 r28의 `.config`를 그대로 이어받고 변형별 서명 인증서가 같은지 확인한다.
+
+<a id="v10-verify"></a>
+## 5. 확인 범위와 한계
+
+- V10은 V9 소스 트리 + 1장 `v10.diff` + 2장 ksmbd 포트 + 3장 플랫폼 + 4장 설정으로 구성된다는 기록이다. 각 단계의 빌드·서명 산출물은 `kernel-v10`, `kernel-v10-r27`, `kernel-v10-r28`, `kernel-v10-r29`의 기록에 남아 있다.
 - V10의 디스플레이·터치·부스트 변경은 PC 정적·모의 검증과 V10 이전 실기 관찰이 근거다. 최종 r29 공개 뒤 추가 실기기 조작은 하지 않았다.
-- ksmbd 포트는 최종 r29 소스에서 빌드됐다. 4.19 호환을 위해 xarray뿐 아니라 VFS file lock, `in_dev_for_each_ifa_rcu`, `vfs_clone_file_range`, Generic Netlink 정책 주변을 함께 조정했다.
+- ksmbd는 VM에서 로컬 CIFS 클라이언트로 SMB3.11·NTLMSSP·UTF-8 2MiB 쓰기·동기화·마운트 해제·서버 비교·재마운트·읽기·삭제와 3회 재시작을 통과했다. r28·#108 대조군은 마운트가 `ENODEV`로 실패했다.
 - 삼성 `ksmbd.tools` 3.5.3과의 정적 IPC 대조는 이벤트 17종·플래그 23개·오프셋 36곳을 확인했을 뿐, 실제 공유 연결·SELinux 허용·승인 화면·네트워크 경로를 보장하지 않는다.
-- 커널 모듈 심볼 13,593개 대조·BTF·AVB·KMI 서명 검증은 [V10 상세](../kernel/V10.md)와 [K28](../kernel/K28.md)에 있다.
-- 이 문서는 소스 기록이며 완전한 빌드 절차·비공개 키·서명 설정을 포함하지 않는다. 다른 기기나 커널 버전에 적용할 때는 대상 커널의 API와 해당 GPL 조건을 먼저 확인한다.
+- 커널 모듈 심볼 13,593개 대조·BTF·AVB·KMI 서명 검증과 실기 시험은 [V10 상세](../kernel/V10.md)와 [K28](../kernel/K28.md)에 있다.
+- `headers/`, `abi-ksmbd/`, `vm/`, `verified/`, `pack/`과 각종 빌드 로그·검증 스크립트는 위 소스 델타에 들어가지 않는 검증·패키징 보조 자료다. 커널 Image에 포함되는 소스 변경은 1~4장의 범위다.
+- 이 문서는 소스 기록이며 완전한 빌드 절차·비공개 키·서명 설정·대용량 바이너리 이미지를 포함하지 않는다. 다른 기기나 커널 버전에 적용할 때는 대상 커널의 API와 해당 GPL 조건을 먼저 확인한다.

@@ -415,6 +415,7 @@ OTA 상세 문서는 프로젝트 소스·빌드·시험 결과를 우선 대조
 | [R142-09](rom/R14.2.md#r142-kernel) 커널 업데이트·변경 | R9.3 이상에서 V7·V8·V9→V10 직접 안내, 비루팅/KSU 선택, 현재 커널 종류에 맞는 자동 제안, 빌드 번호·실제 부팅 기반 표시 복원, 호환성·부팅 검증, 오프라인 서명 목록 | PC 11종 시스템·18조합·도착 지문 216건과 수동 전환 36건, 실기 V9 #102→#110→#109→#110. V7·V8 타 기반 직접 전환은 PC 범위. [O09](rom/O09.md)·[V10](kernel/V10.md) |
 | [R142-10](rom/R14.2.md#r142-integrity) Play Integrity | Basic만 통과, Device·Strong 불통과. 하드웨어 증명·잠금 정상과 Vendor SPL 2026-11-05에서도 동일. Android 17과 순정 Android 14 차이를 유력 원인으로 보되 비공개 판정 과정이라 미확정 | 우회 키·다른 기기 정보를 넣지 않음. Device 이상 요구 금융·결제 앱 제한 가능. 상위 순정 펌웨어 나오면 재검토 |
 | [R142-11](rom/R14.2.md#r142-limits) 검증 범위와 한계 | 발표 파일 해시·패치 검증 목록 `39.txt`·V10 KOTA, 공개 자산 재다운로드 대조, V10 KMI 24·25·34판 구분 | R14.1→R14.2 실기 한 경로, 풀롬 미빌드, 구형 설치기(R9.3~R11.3)에서 파일 OTA 일괄 적용 미시험, FCM 수락은 기기 도달 보장 아님 |
+| [R142-12](rom-code/OTA-R14.2-VERIFIED-CODE.md) R14.2 소스 변경 전수 대조 | R14.1 원본 138 Java → R14.2 143 Java: `final-src/java` 기준 추가 5(`BugReplyManager`, `GithubOrigins`, `KernelPolicy`, `KernelSeed`, `OtaCheckJobService`)·변경 35·동일 103·삭제 0. 설치 서비스 7, 데몬 2, 펜 도우미 2, USB 게이트, 부팅 zRAM·overlay 쌍 이관·갤러리 GAE 스크립트 변경과 실제 코드 발췌 | R14.2 최종 원본과 R14.1 공식 원본의 줄바꿈 정규화 비교. `BugReplyManager`·`OtaCheckJobService`는 R14.1 APK의 untouched 클래스에서 R14.2 target-classes로 재컴파일. 공개 `OTA/java`는 비식별화 판본 |
 
 ## 자료 대조 범위와 남은 공백
 

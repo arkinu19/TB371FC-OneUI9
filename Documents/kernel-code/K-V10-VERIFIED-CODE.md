@@ -614,7 +614,7 @@
 
 `port/all-changes.diff` 18516바이트, SHA-256 `1d163db1022c80960de4ccaa36c5ba329d64dc7a87773b0ddc52b537c8dec3c7`. 변경 11개 파일: `Kconfig`, `connection.c`, `connection.h`, `mgmt/tree_connect.c`, `mgmt/user_session.c`, `mgmt/user_session.h`, `smb1pdu.c`, `smb2pdu.c`, `tb419.h`, `transport_ipc.c`, `vfs.c`.
 
-V10 `prepare.sh`는 `port/ksmbd` 폴더 전체(74개 파일)를 `fs/ksmbd`로 복사하고, `fs/Kconfig`에 `source "fs/ksmbd/Kconfig"`를, `fs/Makefile`에 `obj-$(CONFIG_SMB_SERVER) += ksmbd/`를 추가한다. `all-changes.diff`의 `Kconfig`는 `fs/ksmbd/Kconfig`의 `CRYPTO_LIB_DES`→`CRYPTO_DES` 변경이다. 기능 설명은 [K27](../kernel/K27.md)에 있다.
+V10 `prepare.sh`는 `port/ksmbd` 폴더 전체(74개 파일)를 `fs/ksmbd`로 복사하고, `fs/Kconfig`에 `source "fs/ksmbd/Kconfig"`를, `fs/Makefile`에 `obj-$(CONFIG_SMB_SERVER) += ksmbd/`를 추가한다. 공개 Kernel-OTA `source/v10`에는 커널 `.gitignore`의 `.*` 규칙으로 `.github` 워크플로 1개를 뺀 73개 파일이 추적된다. `all-changes.diff`의 `Kconfig`는 `fs/ksmbd/Kconfig`의 `CRYPTO_LIB_DES`→`CRYPTO_DES` 변경이다. 기능 설명은 [K27](../kernel/K27.md)에 있다.
 
 ```diff
 diff --git a/Kconfig b/Kconfig
